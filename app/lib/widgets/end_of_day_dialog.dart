@@ -200,12 +200,12 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.black,
+                  color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isAlreadyLocked
                         ? PosTheme.accentAmber
-                        : PosTheme.borderGreen,
+                        : PosTheme.brandBlue,
                     width: 1.5,
                   ),
                 ),
@@ -224,10 +224,9 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
                     Text(
                       MoneyStockFormatter.formatCents(s.totalSalesCents),
                       style: const TextStyle(
-                        fontFamily: 'Courier',
                         fontSize: 28,
                         fontWeight: FontWeight.w900,
-                        color: PosTheme.borderGreen,
+                        color: PosTheme.brandBlue,
                       ),
                     ),
                     const SizedBox(height: 6),

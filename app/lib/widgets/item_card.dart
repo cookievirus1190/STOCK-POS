@@ -35,46 +35,47 @@ class ItemCard extends StatelessWidget {
     Color stockTextColor;
 
     if (item.isOutOfStock) {
-      stockBgColor = hasPhoto
-          ? const Color(0xD9450A0A)
-          : PosTheme.accentRed.withValues(alpha: 0.32);
-      stockBorderColor = PosTheme.borderRed;
+      stockBgColor = const Color(0xFF991B1B);
+      stockBorderColor = const Color(0xFFDC2626);
       stockTextColor = const Color(0xFFFCA5A5);
     } else if (item.isLowStock) {
-      stockBgColor = hasPhoto
-          ? const Color(0xD9451A03)
-          : PosTheme.accentAmber.withValues(alpha: 0.22);
-      stockBorderColor = PosTheme.accentAmber;
-      stockTextColor = const Color(0xFFFDE68A);
+      stockBgColor = const Color(0xFFFEF3C7);
+      stockBorderColor = const Color(0xFFF59E0B);
+      stockTextColor = const Color(0xFF92400E);
     } else {
       stockBgColor = hasPhoto
-          ? Colors.black.withValues(alpha: 0.75)
-          : PosTheme.bgDark.withValues(alpha: 0.65);
-      stockBorderColor = PosTheme.borderMid;
-      stockTextColor = PosTheme.textLight;
+          ? Colors.black.withValues(alpha: 0.62)
+          : const Color(0xFFF1F5F9);
+      stockBorderColor = hasPhoto
+          ? Colors.white.withValues(alpha: 0.25)
+          : PosTheme.borderMid;
+      stockTextColor = hasPhoto ? Colors.white : PosTheme.textLight;
     }
 
     final borderColor = isInCart
-        ? PosTheme.borderGreen
+        ? PosTheme.brandBlue
         : (item.isOutOfStock
-            ? PosTheme.borderRed.withValues(alpha: 0.7)
-            : catColor.withValues(alpha: 0.65));
+            ? PosTheme.borderRed.withValues(alpha: 0.65)
+            : PosTheme.borderMid);
 
     return Material(
-      color: isInCart ? PosTheme.tileHoverDark : PosTheme.tileDark,
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(6),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
             border: Border.all(
               color: borderColor,
-              width: isInCart ? 2.0 : 1.3,
+              width: isInCart ? 2.2 : 1.0,
             ),
           ),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // 1. Full-Tile Background Image (when item has a photo)
+              // 1. Background: Full-Bleed Photo OR Clean Soft Commercial Tile
               if (hasPhoto) ...[
                 Positioned.fill(
                   child: Image.memory(
@@ -83,230 +84,165 @@ class ItemCard extends StatelessWidget {
                     gaplessPlayback: true,
                   ),
                 ),
-                // Subtle top & bottom gradient scrims so all original texts remain 100% legible
-                Positioned.fill(
+                // Gentle top vignette so top-left price & top-right stock remain readable
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 36,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: const [0.0, 0.30, 0.52, 1.0],
                         colors: [
-                          Colors.black.withValues(alpha: 0.55),
+                          Colors.black.withValues(alpha: 0.52),
                           Colors.transparent,
-                          Colors.black.withValues(alpha: 0.50),
-                          Colors.black.withValues(alpha: 0.86),
                         ],
                       ),
                     ),
                   ),
                 ),
+              ] else ...[
+                Positioned.fill(
+                  child: Container(
+                    color: isInCart
+                        ? PosTheme.brandBlueLight
+                        : const Color(0xFFF8FAFC),
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.only(bottom: 22),
+                    child: Icon(
+                      item.isKg
+                          ? Icons.scale_outlined
+                          : Icons.inventory_2_outlined,
+                      size: 32,
+                      color: catColor.withValues(alpha: 0.28),
+                    ),
+                  ),
+                ),
               ],
 
-              // 2. Main Tile Content (Unit tag, Cart badge, Item name, Price, Stock badge)
-              Padding(
-                padding: EdgeInsets.all(hasPhoto ? 6 : 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              // 2. Top Row: Price at Top-Left & Stock Badge at Top-Right (matching reference POS)
+              Positioned(
+                top: 6,
+                left: 6,
+                right: 6,
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Top Row: Unit Type Tag & In-Cart Quantity Badge
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: hasPhoto
+                            ? Colors.black.withValues(alpha: 0.62)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                        border: hasPhoto
+                            ? null
+                            : Border.all(color: PosTheme.borderDark),
+                      ),
+                      child: Text(
+                        item.formattedPrice,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: hasPhoto ? Colors.white : PosTheme.brandBlue,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: stockBgColor,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: stockBorderColor, width: 0.8),
+                        ),
+                        child: Text(
+                          item.stockBadgeText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: stockTextColor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 3. Bottom Translucent Overlay Band with Item Name + Round Cart Badge
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 38),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: hasPhoto
+                        ? const Color(0xB81E293B)
+                        : const Color(0xD9334155),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: isInCart ? TextAlign.left : TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                      if (isInCart) ...[
+                        const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 2,
+                            horizontal: 7,
+                            vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: hasPhoto
-                                ? Colors.black.withValues(alpha: 0.75)
-                                : (item.isKg ? PosTheme.accentBlue : catColor)
-                                    .withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(3),
+                            color: const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(999),
                             border: Border.all(
-                              color: item.isKg ? PosTheme.borderBlue : catColor,
-                              width: 0.9,
+                              color: Colors.white.withValues(alpha: 0.5),
+                              width: 1,
                             ),
                           ),
                           child: Text(
-                            item.isKg ? 'KILO (kg)' : 'PIECE (pc)',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: item.isKg
-                                  ? PosTheme.borderBlue
-                                  : PosTheme.textWhite,
+                            MoneyStockFormatter.formatQtyMilli(
+                              cartQtyMilli,
+                              item.unitType,
                             ),
-                          ),
-                        ),
-                        if (isInCart)
-                          Flexible(
-                            child: Container(
-                              margin: const EdgeInsets.only(left: 4),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: PosTheme.borderGreen,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                              child: Text(
-                                MoneyStockFormatter.formatQtyMilli(
-                                  cartQtyMilli,
-                                  item.unitType,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.black,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-
-                    // Center / Bottom Content
-                    if (hasPhoto)
-                      // Loyverse-style bottom dark translucent band keeping name, price & stock crisp
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.68),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w900,
-                                color: PosTheme.textWhite,
-                                height: 1.12,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.black,
-                                    blurRadius: 4,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.formattedPrice,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                                color: PosTheme.borderGreen,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: stockBgColor,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: stockBorderColor,
-                                  width: 1,
-                                ),
-                              ),
-                              child: Text(
-                                item.stockBadgeText,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: stockTextColor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else ...[
-                      // Classic solid-tile layout when no photo is set
-                      Expanded(
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Text(
-                              item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w800,
-                                color: PosTheme.textWhite,
-                                height: 1.15,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            item.formattedPrice,
-                            textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w900,
-                              color: PosTheme.borderGreen,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: stockBgColor,
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: stockBorderColor,
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              item.stockBadgeText,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                color: stockTextColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ],

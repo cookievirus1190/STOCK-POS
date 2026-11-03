@@ -1,19 +1,23 @@
 :root {
-  --bg: #0d0e15;
-  --panel: #161822;
-  --card: #1e212d;
-  --tile: #252836;
-  --border: #32374a;
-  --border-light: #4a526d;
-  --text: #ffffff;
-  --text-light: #cbd5e1;
-  --text-muted: #94a3b8;
-  --green: #22c55e;
-  --green-dark: #15803d;
-  --amber: #f59e0b;
-  --blue: #38bdf8;
-  --red: #ef4444;
-  --red-soft: #fca5a5;
+  --brand-blue: #0056b3;
+  --brand-blue-dark: #004085;
+  --brand-blue-light: #eff6ff;
+  --bg: #f1f5f9;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --tile: #f8fafc;
+  --border: #e2e8f0;
+  --border-light: #cbd5e1;
+  --text: #0f172a;
+  --text-light: #334155;
+  --text-muted: #64748b;
+  --green: #0056b3;
+  --green-dark: #004085;
+  --emerald: #16a34a;
+  --amber: #d97706;
+  --blue: #0284c7;
+  --red: #dc2626;
+  --red-soft: #b91c1c;
 }
 
 * {
@@ -32,24 +36,23 @@ body {
 .app-container {
   max-width: 640px;
   margin: 0 auto;
-  padding: 12px 14px 36px;
+  padding: 0 0 36px;
 }
 
 .hidden {
   display: none !important;
 }
 
-/* Header */
+/* Solid Royal Blue Commercial App Bar (matches reference phone UI) */
 .topbar {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
+  background: var(--brand-blue);
+  color: #ffffff;
+  padding: 12px 16px;
   margin-bottom: 14px;
   position: sticky;
-  top: 8px;
+  top: 0;
   z-index: 20;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
 }
 
 .brand-row {
@@ -67,9 +70,11 @@ body {
 }
 
 .brand-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.15);
+  padding: 3px;
   flex-shrink: 0;
 }
 
@@ -77,6 +82,7 @@ body {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -85,9 +91,9 @@ body {
 .readonly-pill {
   display: inline-block;
   font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: var(--blue);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .header-actions {
@@ -96,74 +102,88 @@ body {
 }
 
 .icon-btn {
-  background: var(--tile);
-  color: var(--text-light);
-  border: 1px solid var(--border-light);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.32);
   border-radius: 6px;
   padding: 6px 10px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
 }
 
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
 .icon-btn.danger {
-  color: var(--red-soft);
-  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(220, 38, 38, 0.25);
+  color: #ffffff;
+  border-color: rgba(254, 202, 202, 0.5);
 }
 
 .sync-banner {
   margin-top: 10px;
-  padding: 7px 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 6px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.78rem;
-  color: var(--text-light);
+  font-size: 0.76rem;
+  color: #ffffff;
 }
 
 .sync-banner.stale {
-  border-color: var(--amber);
-  background: rgba(245, 158, 11, 0.1);
-  color: #fde68a;
+  border-color: #fde68a;
+  background: rgba(245, 158, 11, 0.25);
+  color: #ffffff;
 }
 
 .sync-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--green);
+  background: #4ade80;
   flex-shrink: 0;
 }
 
 .sync-banner.stale .sync-dot {
-  background: var(--amber);
+  background: #fbbf24;
+}
+
+/* Main Content Padding */
+.login-card,
+.dashboard {
+  margin-left: 12px;
+  margin-right: 12px;
 }
 
 /* Cards */
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 16px;
+  border-radius: 8px;
+  padding: 15px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .login-card h2 {
   margin: 0 0 6px;
-  font-size: 1.2rem;
+  font-size: 1.18rem;
+  color: var(--text);
 }
 
 .muted {
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.4;
 }
 
 .alert-error {
-  background: rgba(153, 27, 27, 0.3);
-  border: 1px solid var(--red);
+  background: #fef2f2;
+  border: 1px solid #fecaca;
   color: var(--red-soft);
   padding: 10px 12px;
   border-radius: 6px;
@@ -189,21 +209,22 @@ body {
   padding: 11px 12px;
   border-radius: 6px;
   border: 1px solid var(--border-light);
-  background: var(--bg);
+  background: #ffffff;
   color: var(--text);
   font-size: 0.95rem;
 }
 
 .field input:focus {
   outline: none;
-  border-color: var(--green);
+  border-color: var(--brand-blue);
+  box-shadow: 0 0 0 2px rgba(0, 86, 179, 0.12);
 }
 
 .conn-details {
   margin: 12px 0 16px;
-  background: var(--card);
+  background: var(--tile);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 10px 12px;
 }
 
@@ -221,13 +242,17 @@ body {
 .primary-btn {
   width: 100%;
   padding: 13px;
-  background: var(--green-dark);
-  border: 1px solid var(--green);
-  color: #fff;
+  background: var(--brand-blue);
+  border: 1px solid var(--brand-blue);
+  color: #ffffff;
   font-size: 0.95rem;
   font-weight: 800;
-  border-radius: 8px;
+  border-radius: 6px;
   cursor: pointer;
+}
+
+.primary-btn:hover {
+  background: var(--brand-blue-dark);
 }
 
 .primary-btn:disabled {
@@ -240,7 +265,7 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .kpi-card {
@@ -250,11 +275,11 @@ body {
 }
 
 .kpi-card.highlight-green {
-  border-color: rgba(34, 197, 94, 0.55);
+  border-top: 3px solid var(--brand-blue);
 }
 
 .kpi-card.highlight-blue {
-  border-color: rgba(56, 189, 248, 0.55);
+  border-top: 3px solid var(--blue);
 }
 
 .kpi-top-row {
@@ -267,27 +292,27 @@ body {
 .kpi-label {
   font-size: 0.68rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
 }
 
 .kpi-value {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   font-weight: 900;
+  color: var(--text);
 }
 
 .highlight-green .kpi-value {
-  color: var(--green);
+  color: var(--brand-blue);
 }
 
 .highlight-blue .kpi-value {
-  color: var(--blue);
+  color: var(--text);
 }
 
 /* Sections */
 .section-card {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .section-header {
@@ -300,12 +325,14 @@ body {
 
 .section-header h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--text);
 }
 
 .segmented {
   display: inline-flex;
-  background: var(--bg);
+  background: var(--tile);
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow: hidden;
@@ -323,8 +350,8 @@ body {
 }
 
 .seg-btn.active {
-  background: rgba(34, 197, 94, 0.22);
-  color: var(--text);
+  background: var(--brand-blue);
+  color: #ffffff;
 }
 
 /* Bar Chart */
@@ -334,9 +361,9 @@ body {
   gap: 4px;
   height: 110px;
   padding: 10px 6px 6px;
-  background: var(--bg);
+  background: var(--tile);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 6px;
   margin-bottom: 10px;
 }
 
@@ -354,13 +381,13 @@ body {
 .bar-fill {
   width: 100%;
   max-width: 26px;
-  background: linear-gradient(180deg, var(--green), var(--green-dark));
+  background: linear-gradient(180deg, #2563eb, var(--brand-blue));
   border-radius: 3px 3px 0 0;
   min-height: 2px;
 }
 
 .bar-fill.zero {
-  background: var(--border);
+  background: var(--border-light);
 }
 
 .bar-label {
@@ -372,7 +399,10 @@ body {
 .daily-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   max-height: 220px;
   overflow-y: auto;
 }
@@ -381,21 +411,19 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 7px 10px;
-  background: var(--card);
-  border-radius: 6px;
-  font-size: 0.83rem;
+  padding: 9px 12px;
+  background: #ffffff;
+  font-size: 0.84rem;
 }
 
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 800;
 }
 
-/* Stock & Receipts Lists */
+/* Clean Commercial Stock & Receipts Lists (matches phone in reference image 1) */
 .list-stack {
   display: flex;
   flex-direction: column;
-  gap: 7px;
 }
 
 .stock-row {
@@ -403,114 +431,140 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 10px 4px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+
+.stock-row:last-child {
+  border-bottom: none;
 }
 
 .stock-row.low {
-  border-color: rgba(245, 158, 11, 0.7);
-  background: rgba(245, 158, 11, 0.08);
+  background: #fffbeb;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 6px;
 }
 
 .stock-row.out {
-  border-color: rgba(239, 68, 68, 0.8);
-  background: rgba(153, 27, 27, 0.2);
+  background: #fef2f2;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 6px;
 }
 
 .stock-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
 .stock-thumb {
-  width: 38px;
-  height: 38px;
-  border-radius: 6px;
-  background: var(--bg);
-  border: 1px solid var(--border-light);
-  padding: 2px;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: var(--tile);
+  border: 1px solid var(--border);
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
+.stock-thumb.placeholder {
+  font-size: 1.1rem;
+  background: var(--brand-blue-light);
+  border-color: #bfdbfe;
+}
+
 .stock-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  border-radius: 4px;
+  object-fit: cover;
 }
 
 .stock-title {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  color: var(--text);
 }
 
 .stock-sub {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
   margin-top: 2px;
 }
 
-.badge {
-  display: inline-block;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.68rem;
-  font-weight: 800;
-  margin-right: 6px;
-}
-
-.badge.ok {
-  background: rgba(34, 197, 94, 0.18);
-  color: var(--green);
-  border: 1px solid rgba(34, 197, 94, 0.5);
-}
-
-.badge.low {
-  background: rgba(245, 158, 11, 0.22);
-  color: #fde68a;
-  border: 1px solid var(--amber);
-}
-
-.badge.out {
-  background: rgba(239, 68, 68, 0.25);
-  color: var(--red-soft);
-  border: 1px solid var(--red);
+.stock-right {
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .stock-qty {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 900;
-  font-size: 0.95rem;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: var(--text);
   white-space: nowrap;
 }
 
+.stock-rate {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
 .stock-row.low .stock-qty {
-  color: #fde68a;
+  color: var(--amber);
 }
 
 .stock-row.out .stock-qty {
-  color: var(--red-soft);
+  color: var(--red);
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  margin-right: 5px;
+}
+
+.badge.ok {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.badge.low {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.badge.out {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 /* Receipts */
 .receipt-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 10px 4px;
   cursor: pointer;
 }
 
+.receipt-card:last-child {
+  border-bottom: none;
+}
+
 .receipt-card.voided {
-  border-color: rgba(239, 68, 68, 0.55);
-  background: rgba(153, 27, 27, 0.14);
+  background: #fef2f2;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: 6px;
 }
 
 .receipt-top {
@@ -521,16 +575,15 @@ body {
 }
 
 .receipt-no {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 800;
   font-size: 0.88rem;
+  color: var(--text);
 }
 
 .receipt-amt {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 900;
+  font-weight: 800;
   font-size: 0.95rem;
-  color: var(--green);
+  color: var(--brand-blue);
 }
 
 .receipt-card.voided .receipt-amt {
@@ -541,13 +594,15 @@ body {
 .receipt-meta {
   font-size: 0.75rem;
   color: var(--text-muted);
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 .receipt-lines {
   margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border-light);
+  padding: 8px 10px;
+  background: var(--tile);
+  border-radius: 6px;
+  border: 1px solid var(--border);
   font-size: 0.78rem;
   color: var(--text-light);
   display: flex;
@@ -573,4 +628,3 @@ body {
     grid-template-columns: 1fr;
   }
 }
-

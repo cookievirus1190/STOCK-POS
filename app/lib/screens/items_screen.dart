@@ -137,7 +137,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                         child: Text(
                           errorText!,
                           style: const TextStyle(
-                            color: Color(0xFFFCA5A5),
+                            color: PosTheme.borderRed,
                             fontSize: 12.5,
                           ),
                         ),

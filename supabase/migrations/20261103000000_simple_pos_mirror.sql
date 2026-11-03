@@ -10,7 +10,7 @@
 --   4. Direct table reads and writes are completely blocked for `anon` and
 --      `authenticated` roles via REVOKE + forced Row Level Security (RLS).
 -- =============================================================================
-
+  
 create extension if not exists pgcrypto with schema extensions;
 
 -- -----------------------------------------------------------------------------

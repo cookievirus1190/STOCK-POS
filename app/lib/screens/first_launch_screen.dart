@@ -182,7 +182,7 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen> {
                         child: Text(
                           _error!,
                           style: const TextStyle(
-                            color: Color(0xFFFCA5A5),
+                            color: PosTheme.borderRed,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                           ),

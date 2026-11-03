@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/constants/theme.dart';
 import '../state/pos_provider.dart';
+import '../widgets/end_of_day_dialog.dart';
 import '../widgets/pin_pad.dart';
 import 'first_launch_screen.dart';
 import 'items_screen.dart';
@@ -93,35 +94,41 @@ class _HomeShellState extends State<HomeShell> {
     final lowCount = provider.activeItems
         .where((i) => i.stockMilli <= i.lowStockMilli)
         .length;
+    final isClosed = provider.isTodayClosed;
 
     return Container(
       height: 54,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: const BoxDecoration(
-        color: PosTheme.headerDark,
-        border: Border(
-          bottom: BorderSide(color: PosTheme.borderDark, width: 1.5),
-        ),
+        color: PosTheme.brandBlue,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1F000000),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ],
       ),
       child: Row(
         children: [
           // Brand / Shop Name
           const Icon(
-            Icons.storefront_outlined,
-            color: PosTheme.borderGreen,
+            Icons.storefront_rounded,
+            color: Colors.white,
             size: 22,
           ),
           const SizedBox(width: 8),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 220),
+            constraints: const BoxConstraints(maxWidth: 210),
             child: Text(
               provider.shopName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: PosTheme.textWhite,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                letterSpacing: 0.2,
               ),
             ),
           ),
@@ -138,38 +145,78 @@ class _HomeShellState extends State<HomeShell> {
                     icon: Icons.point_of_sale_outlined,
                     label: 'POS',
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.receipts,
                     icon: Icons.receipt_long_outlined,
                     label: 'Receipts',
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.stock,
                     icon: Icons.inventory_2_outlined,
                     label: 'Stock',
                     badgeCount: lowCount,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.items,
                     icon: Icons.list_alt_outlined,
                     label: 'Items',
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.reports,
                     icon: Icons.bar_chart_outlined,
                     label: 'Reports',
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.settings,
                     icon: provider.hasPin
                         ? Icons.settings_applications_outlined
                         : Icons.settings_outlined,
                     label: 'Settings',
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Direct End-of-Day Button in Top Bar
+          InkWell(
+            onTap: () => EndOfDayDialog.show(context),
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: isClosed
+                    ? const Color(0xFFF59E0B)
+                    : Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: isClosed
+                      ? const Color(0xFFFDE68A)
+                      : Colors.white.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isClosed ? Icons.lock : Icons.task_alt_outlined,
+                    size: 15,
+                    color: isClosed ? Colors.black87 : Colors.white,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    isClosed ? 'Day Locked' : 'End Day',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: isClosed ? Colors.black87 : Colors.white,
+                    ),
                   ),
                 ],
               ),
@@ -191,16 +238,12 @@ class _HomeShellState extends State<HomeShell> {
       onTap: () => _selectTab(tab),
       borderRadius: BorderRadius.circular(6),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: selected
-              ? PosTheme.accentGreen.withValues(alpha: 0.28)
-              : PosTheme.cardDark,
+              ? Colors.white
+              : Colors.white.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: selected ? PosTheme.borderGreen : PosTheme.borderDark,
-            width: selected ? 1.8 : 1.0,
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -208,15 +251,17 @@ class _HomeShellState extends State<HomeShell> {
             Icon(
               icon,
               size: 17,
-              color: selected ? PosTheme.borderGreen : PosTheme.textMuted,
+              color: selected
+                  ? PosTheme.brandBlue
+                  : Colors.white.withValues(alpha: 0.90),
             ),
             const SizedBox(width: 6),
             Text(
               label,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: selected ? PosTheme.textWhite : PosTheme.textLight,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: selected ? PosTheme.brandBlue : Colors.white,
               ),
             ),
             if (badgeCount > 0) ...[
@@ -224,7 +269,7 @@ class _HomeShellState extends State<HomeShell> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
-                  color: PosTheme.accentAmber,
+                  color: const Color(0xFFF59E0B),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(

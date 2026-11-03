@@ -309,7 +309,7 @@ class _KiloWeightDialogState extends State<KiloWeightDialog> {
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: widget.item.isOutOfStock
-                                ? const Color(0xFFFCA5A5)
+                                ? PosTheme.borderRed
                                 : (widget.item.isLowStock
                                     ? PosTheme.accentAmber
                                     : PosTheme.textMuted),
@@ -543,7 +543,7 @@ class _KiloWeightDialogState extends State<KiloWeightDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.black,
+                  color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: accentColor, width: 1.5),
                 ),
@@ -560,8 +560,8 @@ class _KiloWeightDialogState extends State<KiloWeightDialog> {
                                   ? 'ENTERED GRAMS (= $formattedKg)'
                                   : 'TARGET PESO AMOUNT'),
                           style: const TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
                             color: PosTheme.textMuted,
                           ),
                         ),
@@ -573,7 +573,6 @@ class _KiloWeightDialogState extends State<KiloWeightDialog> {
                                   ? '$_buffer g'
                                   : '₱$_buffer'),
                           style: TextStyle(
-                            fontFamily: 'Courier',
                             fontSize: 26,
                             fontWeight: FontWeight.w900,
                             color: accentColor,
@@ -590,15 +589,14 @@ class _KiloWeightDialogState extends State<KiloWeightDialog> {
                               : 'LINE TOTAL',
                           style: const TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: PosTheme.accentAmber,
+                            fontWeight: FontWeight.w700,
+                            color: PosTheme.textMuted,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           MoneyStockFormatter.formatCents(totalCents),
                           style: const TextStyle(
-                            fontFamily: 'Courier',
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
                             color: PosTheme.textWhite,

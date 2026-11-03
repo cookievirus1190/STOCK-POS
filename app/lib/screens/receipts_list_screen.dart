@@ -629,7 +629,7 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                             color: isVoided
-                                ? const Color(0xFFFCA5A5)
+                                ? PosTheme.borderRed
                                 : PosTheme.borderGreen,
                           ),
                         ),
@@ -703,7 +703,7 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
                       style: const TextStyle(
                         fontSize: 12,
                         fontStyle: FontStyle.italic,
-                        color: Color(0xFFFCA5A5),
+                        color: PosTheme.borderRed,
                       ),
                     ),
                   ],

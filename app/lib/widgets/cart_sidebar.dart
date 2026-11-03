@@ -94,19 +94,20 @@ class CartSidebar extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-        color: PosTheme.panelReceipt,
+        color: Colors.white,
         border: Border(
-          left: BorderSide(color: PosTheme.borderDark, width: 1.5),
+          left: BorderSide(color: PosTheme.borderMid, width: 1.0),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Cart Header
+          // Ticket / Cart Header (matches reference screenshots)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            height: 54,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: const BoxDecoration(
-              color: PosTheme.panelDark,
+              color: Colors.white,
               border: Border(
                 bottom: BorderSide(color: PosTheme.borderDark, width: 1),
               ),
@@ -114,40 +115,75 @@ class CartSidebar extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    const Text(
-                      'CURRENT SALE',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        color: PosTheme.textWhite,
-                        letterSpacing: 0.6,
-                      ),
+                    const Icon(
+                      Icons.receipt_outlined,
+                      size: 19,
+                      color: PosTheme.textLight,
                     ),
-                    Text(
-                      'Next Receipt: ${provider.nextReceiptPreview}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: PosTheme.textMuted,
-                      ),
+                    const SizedBox(width: 8),
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Ticket',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: PosTheme.textWhite,
+                          ),
+                        ),
+                        Text(
+                          '#${provider.nextReceiptPreview}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: PosTheme.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                if (cart.isNotEmpty)
-                  TextButton.icon(
-                    onPressed: provider.clearCart,
-                    icon: const Icon(
-                      Icons.delete_sweep_outlined,
-                      size: 18,
-                      color: PosTheme.borderRed,
+                Row(
+                  children: [
+                    // Square Item Counter Box [ N ] like in reference screenshots
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 26),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: PosTheme.borderLighter),
+                      ),
+                      child: Text(
+                        '${cart.length}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: PosTheme.textLight,
+                        ),
+                      ),
                     ),
-                    label: const Text(
-                      'Clear',
-                      style: TextStyle(color: PosTheme.borderRed, fontSize: 12),
-                    ),
-                  ),
+                    if (cart.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      IconButton(
+                        tooltip: 'Clear Ticket',
+                        onPressed: provider.clearCart,
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          size: 20,
+                          color: PosTheme.borderRed,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),
@@ -163,21 +199,21 @@ class CartSidebar extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.shopping_basket_outlined,
-                            size: 42,
-                            color: PosTheme.borderLighter,
+                            size: 40,
+                            color: PosTheme.borderMid,
                           ),
                           SizedBox(height: 10),
                           Text(
-                            'Cart is empty',
+                            'No items in ticket',
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               color: PosTheme.textMuted,
                             ),
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Tap a kilo item to enter weight or tap a piece item to add 1.',
+                            'Tap an item tile on the left to add it to this sale.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12,
@@ -189,9 +225,15 @@ class CartSidebar extends StatelessWidget {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     itemCount: cart.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    separatorBuilder: (_, _) => const Divider(
+                      height: 1,
+                      color: PosTheme.borderDark,
+                    ),
                     itemBuilder: (context, index) {
                       final line = cart[index];
                       return _buildCartLineCard(context, provider, line);
@@ -199,11 +241,11 @@ class CartSidebar extends StatelessWidget {
                   ),
           ),
 
-          // Total & Pay Button
+          // Total & Royal Blue PAY / CHARGE Button
           Container(
             padding: const EdgeInsets.all(14),
             decoration: const BoxDecoration(
-              color: PosTheme.panelDark,
+              color: Colors.white,
               border: Border(
                 top: BorderSide(color: PosTheme.borderDark, width: 1.5),
               ),
@@ -214,19 +256,41 @@ class CartSidebar extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'TOTAL (${cart.length} ${cart.length == 1 ? 'line' : 'lines'})',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: PosTheme.textMuted,
-                      ),
+                    Row(
+                      children: [
+                        const Text(
+                          'Total',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: PosTheme.textWhite,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: PosTheme.borderMid),
+                          ),
+                          child: Text(
+                            '${cart.length}',
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: PosTheme.textMuted,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     Text(
                       MoneyStockFormatter.formatCents(totalCents),
                       style: const TextStyle(
-                        fontFamily: 'Courier',
-                        fontSize: 24,
+                        fontSize: 22,
                         fontWeight: FontWeight.w900,
                         color: PosTheme.textWhite,
                       ),
@@ -235,23 +299,26 @@ class CartSidebar extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
-                  height: 54,
-                  child: ElevatedButton.icon(
+                  height: 52,
+                  child: ElevatedButton(
                     onPressed: cart.isEmpty ? null : onPay,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: PosTheme.accentGreen,
-                      disabledBackgroundColor: PosTheme.tileDark,
-                      disabledForegroundColor: PosTheme.textDim,
+                      backgroundColor: PosTheme.brandBlue,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: const Color(0xFFE2E8F0),
+                      disabledForegroundColor: PosTheme.textMuted,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
                     ),
-                    icon: const Icon(Icons.payments_outlined, size: 22),
-                    label: Text(
+                    child: Text(
                       cart.isEmpty
                           ? 'PAY'
-                          : 'PAY • ${MoneyStockFormatter.formatCents(totalCents)}',
+                          : 'PAY  ${MoneyStockFormatter.formatCents(totalCents)}',
                       style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ),
@@ -276,13 +343,8 @@ class CartSidebar extends StatelessWidget {
       fixedDecimals: isKg,
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: PosTheme.cardDark,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: PosTheme.borderDark),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -295,7 +357,7 @@ class CartSidebar extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: PosTheme.textWhite,
                   ),
                 ),
@@ -303,10 +365,9 @@ class CartSidebar extends StatelessWidget {
               Text(
                 MoneyStockFormatter.formatCents(line.lineTotalCents),
                 style: const TextStyle(
-                  fontFamily: 'Courier',
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w900,
-                  color: PosTheme.borderGreen,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: PosTheme.textWhite,
                 ),
               ),
               const SizedBox(width: 4),
@@ -324,14 +385,14 @@ class CartSidebar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '@ ${line.item.formattedPrice}',
+                '${line.item.formattedPrice}  •  $formattedQty',
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: PosTheme.textMuted,
                 ),
               ),
@@ -340,34 +401,33 @@ class CartSidebar extends StatelessWidget {
                   onTap: () => _editKiloWeight(context, provider, line),
                   borderRadius: BorderRadius.circular(4),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
-                      color: PosTheme.accentBlue.withValues(alpha: 0.18),
+                      color: PosTheme.brandBlueLight,
                       borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: PosTheme.borderBlue),
+                      border: Border.all(
+                        color: PosTheme.brandBlue.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.scale_outlined,
-                          size: 13,
-                          color: PosTheme.borderBlue,
-                        ),
-                        const SizedBox(width: 4),
                         Text(
                           formattedQty,
                           style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: PosTheme.textWhite,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: PosTheme.brandBlue,
                           ),
                         ),
                         const SizedBox(width: 4),
                         const Icon(
-                          Icons.edit,
+                          Icons.edit_outlined,
                           size: 12,
-                          color: PosTheme.borderBlue,
+                          color: PosTheme.brandBlue,
                         ),
                       ],
                     ),
@@ -387,17 +447,17 @@ class CartSidebar extends StatelessWidget {
                     InkWell(
                       onTap: () => _editPieceQuantity(context, provider, line),
                       child: Container(
-                        constraints: const BoxConstraints(minWidth: 46),
+                        constraints: const BoxConstraints(minWidth: 42),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                          horizontal: 6,
+                          vertical: 2,
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           formattedQty,
                           style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w900,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
                             color: PosTheme.textWhite,
                           ),
                         ),

@@ -160,17 +160,17 @@ class _PosScreenState extends State<PosScreen> {
         if (provider.isTodayClosed)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: PosTheme.accentAmber.withValues(alpha: 0.2),
-              border: const Border(
-                bottom: BorderSide(color: PosTheme.accentAmber, width: 1.2),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFEF3C7),
+              border: Border(
+                bottom: BorderSide(color: Color(0xFFF59E0B), width: 1.2),
               ),
             ),
             child: Row(
               children: [
                 const Icon(
                   Icons.lock_outline,
-                  color: PosTheme.accentAmber,
+                  color: Color(0xFFB45309),
                   size: 18,
                 ),
                 const SizedBox(width: 8),
@@ -179,16 +179,16 @@ class _PosScreenState extends State<PosScreen> {
                     'End-of-Day completed: Sales for ${provider.todayBusinessDate} are locked (${MoneyStockFormatter.formatCents(provider.todayClosure!.totalSalesCents)}).',
                     style: const TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFFDE68A),
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF92400E),
                     ),
                   ),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => EndOfDayDialog.show(context),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: PosTheme.accentAmber,
-                    side: const BorderSide(color: PosTheme.accentAmber),
+                    foregroundColor: const Color(0xFF92400E),
+                    side: const BorderSide(color: Color(0xFFD97706)),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 4,
@@ -196,7 +196,7 @@ class _PosScreenState extends State<PosScreen> {
                   ),
                   icon: const Icon(Icons.lock_open, size: 15),
                   label: const Text(
-                    'EOD / REOPEN (PIN)',
+                    'EOD / REOPEN',
                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -204,72 +204,33 @@ class _PosScreenState extends State<PosScreen> {
             ),
           ),
 
-        // Category Tabs + Search Bar
+        // Top Search & Category Bar (Clean Commercial White Header)
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: const BoxDecoration(
-            color: PosTheme.headerDark,
+            color: Colors.white,
             border: Border(
               bottom: BorderSide(color: PosTheme.borderDark, width: 1),
             ),
           ),
           child: Row(
             children: [
-              Expanded(
-                child: SizedBox(
-                  height: 38,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: categories.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 6),
-                    itemBuilder: (context, index) {
-                      final cat = categories[index];
-                      final isSelected = provider.selectedCategory == cat;
-                      final accent = cat == 'All'
-                          ? PosTheme.borderGreen
-                          : PosTheme.getCategoryColor(cat);
-
-                      return InkWell(
-                        onTap: () => provider.selectCategory(cat),
-                        borderRadius: BorderRadius.circular(6),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? accent.withValues(alpha: 0.25)
-                                : PosTheme.cardDark,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: isSelected ? accent : PosTheme.borderDark,
-                              width: isSelected ? 1.8 : 1.0,
-                            ),
-                          ),
-                          child: Text(
-                            cat.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              color: isSelected ? PosTheme.textWhite : accent,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
+              // Clean Search Input on Left (like reference image 2)
               SizedBox(
-                width: 210,
+                width: 220,
                 height: 38,
                 child: TextField(
                   controller: _searchController,
                   onChanged: provider.setPosSearchQuery,
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: 13.5),
                   decoration: InputDecoration(
-                    hintText: 'Search items...',
-                    prefixIcon: const Icon(Icons.search, size: 18),
+                    hintText: 'Search All Items',
+                    fillColor: const Color(0xFFF8FAFC),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 18,
+                      color: PosTheme.textMuted,
+                    ),
                     suffixIcon: provider.posSearchQuery.isNotEmpty
                         ? IconButton(
                             icon: const Icon(Icons.clear, size: 16),
@@ -281,6 +242,54 @@ class _PosScreenState extends State<PosScreen> {
                           )
                         : null,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Smooth Category Tabs
+              Expanded(
+                child: SizedBox(
+                  height: 38,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: categories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (context, index) {
+                      final cat = categories[index];
+                      final isSelected = provider.selectedCategory == cat;
+
+                      return InkWell(
+                        onTap: () => provider.selectCategory(cat),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? PosTheme.brandBlue
+                                : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: isSelected
+                                  ? PosTheme.brandBlue
+                                  : PosTheme.borderDark,
+                            ),
+                          ),
+                          child: Text(
+                            cat,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight:
+                                  isSelected ? FontWeight.w700 : FontWeight.w600,
+                              color: isSelected
+                                  ? Colors.white
+                                  : PosTheme.textLight,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),

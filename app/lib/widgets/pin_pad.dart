@@ -328,7 +328,7 @@ class _PinGateDialogState extends State<PinGateDialog> {
                     _errorText!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: Color(0xFFFCA5A5),
+                      color: PosTheme.borderRed,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),

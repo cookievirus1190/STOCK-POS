@@ -356,22 +356,23 @@
 
         const thumbHtml = item.image_base64
           ? `<div class="stock-thumb"><img src="data:image/png;base64,${escapeHtml(item.image_base64)}" alt="${escapeHtml(item.name)}" /></div>`
-          : '';
+          : `<div class="stock-thumb placeholder">${item.unit_type === 'kg' ? '⚖️' : '📦'}</div>`;
 
         return `
           <div class="stock-row ${rowClass}">
             <div class="stock-left">
               ${thumbHtml}
               <div>
-                <div class="stock-title">
-                  <span class="badge ${badgeClass}">${badgeLabel}</span>${escapeHtml(item.name)}
-                </div>
+                <div class="stock-title">${escapeHtml(item.name)}</div>
                 <div class="stock-sub">
-                  ${escapeHtml(item.category || 'General')} • ${unitRate}
+                  <span class="badge ${badgeClass}">${badgeLabel}</span>${escapeHtml(qtyStr)} in Stock • ${escapeHtml(item.category || 'General')}
                 </div>
               </div>
             </div>
-            <div class="stock-qty">${escapeHtml(qtyStr)}</div>
+            <div class="stock-right">
+              <div class="stock-qty">${escapeHtml(qtyStr)}</div>
+              <div class="stock-rate">${unitRate}</div>
+            </div>
           </div>
         `;
       })

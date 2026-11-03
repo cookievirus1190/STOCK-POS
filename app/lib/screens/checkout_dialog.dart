@@ -299,7 +299,7 @@ class _CheckoutDialogState extends State<CheckoutDialog> {
                         fontWeight: FontWeight.bold,
                         color: isSufficient
                             ? PosTheme.textMuted
-                            : const Color(0xFFFCA5A5),
+                            : PosTheme.borderRed,
                       ),
                     ),
                     Text(

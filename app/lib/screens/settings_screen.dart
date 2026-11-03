@@ -256,7 +256,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 child: const Text(
                   'Warning: Restoring will replace all current data on this tablet with the backup file.',
-                  style: TextStyle(fontSize: 12.5, color: Color(0xFFFCA5A5)),
+                  style: TextStyle(fontSize: 12.5, color: PosTheme.borderRed),
                 ),
               ),
             ],

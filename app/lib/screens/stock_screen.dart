@@ -553,7 +553,7 @@ class _StockScreenState extends State<StockScreen> {
                                       fontWeight: FontWeight.w900,
                                       color: isPositive
                                           ? PosTheme.borderGreen
-                                          : const Color(0xFFFCA5A5),
+                                          : PosTheme.borderRed,
                                     ),
                                   ),
                                 ],
@@ -804,7 +804,7 @@ class _StockScreenState extends State<StockScreen> {
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
                 color: item.isOutOfStock
-                    ? const Color(0xFFFCA5A5)
+                    ? PosTheme.borderRed
                     : (item.isLowStock
                         ? PosTheme.accentAmber
                         : PosTheme.textWhite),
