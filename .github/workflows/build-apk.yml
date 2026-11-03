@@ -1,0 +1,68 @@
+name: Build Android Release APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Compile & Release Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter Stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Verify code analysis
+        working-directory: app
+        run: flutter analyze
+
+      - name: Run unit & widget tests
+        working-directory: app
+        run: flutter test
+
+      - name: Build Release APK
+        working-directory: app
+        run: |
+          chmod +x android/gradlew
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk Simple-POS-release.apk
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Simple-POS-release-apk
+          path: app/Simple-POS-release.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases (on version tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            app/Simple-POS-release.apk
+            app/build/app/outputs/flutter-apk/app-release.apk
+          generate_release_notes: true
