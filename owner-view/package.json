@@ -1,0 +1,11 @@
+{
+  "name": "simple-pos-owner-view",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only static PWA owner phone dashboard for Simple POS",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}
+

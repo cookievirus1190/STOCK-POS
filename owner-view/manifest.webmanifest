@@ -1,0 +1,20 @@
+{
+  "name": "Simple POS — Owner View",
+  "short_name": "POS Owner",
+  "description": "Read-only live sales & stock dashboard for Simple POS.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D0E15",
+  "theme_color": "#161822",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#161822" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Simple POS — Owner View</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand-left">
+          <img src="./icons/icon.svg" alt="Simple POS" class="brand-icon" />
+          <div>
+            <h1 id="header-shop-name">Simple POS</h1>
+            <span class="readonly-pill">READ-ONLY OWNER VIEW</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="btn-install" class="icon-btn hidden" title="Install App">Install</button>
+          <button id="btn-refresh" class="icon-btn hidden" title="Refresh Now">↻</button>
+          <button id="btn-logout" class="icon-btn danger hidden" title="Switch Shop">Exit</button>
+        </div>
+      </div>
+
+      <!-- Data Freshness Banner -->
+      <div id="sync-banner" class="sync-banner hidden">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-text">Data as of —</span>
+      </div>
+    </header>
+
+    <!-- Login / Link Setup Card -->
+    <main id="login-view" class="card login-card">
+      <h2>Connect to Your Shop</h2>
+      <p class="muted">
+        Scan the QR code in your tablet’s <strong>Settings → Owner Phone Link</strong>,
+        or enter your Shop Code and Owner PIN below.
+      </p>
+
+      <div id="login-error" class="alert-error hidden"></div>
+
+      <form id="login-form" autocomplete="off">
+        <label class="field">
+          <span>Shop Code</span>
+          <input
+            type="text"
+            id="input-shop-code"
+            placeholder="e.g. K8M4P2"
+            maxlength="16"
+            required
+            autocapitalize="characters"
+          />
+        </label>
+
+        <label class="field">
+          <span>Owner PIN</span>
+          <input
+            type="password"
+            id="input-owner-pin"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            placeholder="4–6 digit Owner PIN"
+            maxlength="6"
+            required
+          />
+        </label>
+
+        <details id="connection-details" class="conn-details">
+          <summary>Supabase Project Connection</summary>
+          <div class="conn-fields">
+            <label class="field">
+              <span>Supabase Project URL</span>
+              <input
+                type="url"
+                id="input-supabase-url"
+                placeholder="https://xxxxxxxxxxxx.supabase.co"
+                required
+              />
+            </label>
+            <label class="field">
+              <span>Supabase Anon Public Key</span>
+              <input
+                type="text"
+                id="input-anon-key"
+                placeholder="eyJhbGciOiJIUzI1NiIs..."
+                required
+              />
+            </label>
+          </div>
+        </details>
+
+        <button type="submit" id="btn-connect" class="primary-btn">
+          OPEN DASHBOARD
+        </button>
+      </form>
+    </main>
+
+    <!-- Live Owner Dashboard -->
+    <main id="dashboard-view" class="dashboard hidden">
+      <div id="dash-error" class="alert-error hidden"></div>
+
+      <!-- Today's Summary KPIs -->
+      <section class="kpi-grid">
+        <div class="card kpi-card highlight-green">
+          <div class="kpi-top-row">
+            <span class="kpi-label">TODAY’S SALES</span>
+            <span id="kpi-today-eod-badge" class="badge ok">OPEN</span>
+          </div>
+          <strong id="kpi-today-total" class="kpi-value">₱0.00</strong>
+          <small id="kpi-today-date" class="muted">—</small>
+        </div>
+        <div class="card kpi-card highlight-blue">
+          <span class="kpi-label">TODAY’S RECEIPTS</span>
+          <strong id="kpi-today-count" class="kpi-value">0</strong>
+          <small id="kpi-today-payments" class="muted">Cash ₱0.00</small>
+        </div>
+      </section>
+
+      <!-- Locked End-of-Day Sales Closures -->
+      <section class="card section-card">
+        <div class="section-header">
+          <div>
+            <h3>End-of-Day Locked Sales</h3>
+            <small id="eod-summary-text" class="muted">Finalized daily closures pushed from tablet</small>
+          </div>
+        </div>
+        <div id="eod-list" class="list-stack"></div>
+      </section>
+
+      <!-- Sales by Day (Last 7 / Last 30) -->
+      <section class="card section-card">
+        <div class="section-header">
+          <div>
+            <h3>Sales by Day</h3>
+            <small id="range-summary-text" class="muted">Last 7 days: ₱0.00</small>
+          </div>
+          <div class="segmented">
+            <button type="button" id="btn-range-7" class="seg-btn active">7 Days</button>
+            <button type="button" id="btn-range-30" class="seg-btn">30 Days</button>
+          </div>
+        </div>
+
+        <div id="daily-chart" class="bar-chart"></div>
+        <div id="daily-list" class="daily-list"></div>
+      </section>
+
+      <!-- Stock Levels with Low / Out Highlights -->
+      <section class="card section-card">
+        <div class="section-header">
+          <div>
+            <h3>Current Stock</h3>
+            <small id="stock-summary-text" class="muted">0 items</small>
+          </div>
+          <div class="segmented">
+            <button type="button" id="btn-stock-all" class="seg-btn active">All</button>
+            <button type="button" id="btn-stock-alerts" class="seg-btn">Low / Out</button>
+          </div>
+        </div>
+        <div id="stock-list" class="list-stack"></div>
+      </section>
+
+      <!-- Recent 50 Receipts -->
+      <section class="card section-card">
+        <div class="section-header">
+          <div>
+            <h3>Recent Receipts</h3>
+            <small class="muted">Latest 50 sales (tap to view lines)</small>
+          </div>
+        </div>
+        <div id="receipts-list" class="list-stack"></div>
+      </section>
+
+      <footer class="footer-note">
+        Auto-refreshes every 60 seconds • Shop Code: <strong id="footer-shop-code">—</strong>
+      </footer>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
+
