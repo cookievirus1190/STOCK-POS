@@ -158,9 +158,10 @@ language plpgsql
 security definer
 set search_path = public, extensions
 as $$
+#variable_conflict use_column
 declare
-  v_shop_id text := upper(trim(coalesce(shop_id, '')));
-  v_secret text := trim(coalesce(secret, ''));
+  v_shop_id text := upper(trim(coalesce(push_batch.shop_id, '')));
+  v_secret text := trim(coalesce(push_batch.secret, ''));
   v_secret_hash text;
   v_existing_secret_hash text;
   v_shop_name text;
@@ -398,9 +399,10 @@ language plpgsql
 security definer
 set search_path = public, extensions
 as $$
+#variable_conflict use_column
 declare
-  v_shop_id text := upper(trim(coalesce(shop_code, '')));
-  v_pin text := trim(coalesce(owner_pin, ''));
+  v_shop_id text := upper(trim(coalesce(owner_summary.shop_code, '')));
+  v_pin text := trim(coalesce(owner_summary.owner_pin, ''));
   v_pin_hash text;
   v_shop record;
   v_today date := (now() at time zone 'Asia/Manila')::date;
@@ -409,6 +411,7 @@ declare
   v_30d_start text := to_char(((now() at time zone 'Asia/Manila')::date - 29), 'YYYY-MM-DD');
   v_today_summary jsonb;
   v_today_locked boolean := false;
+  v_today_note text;
   v_range_7d jsonb;
   v_range_30d jsonb;
   v_daily_sales jsonb;
@@ -427,17 +430,19 @@ begin
     raise exception 'Invalid shop code or owner PIN' using errcode = '42501';
   end if;
 
-  select exists(
-    select 1
-      from public.mirror_day_closures mdc
-     where mdc.shop_id = v_shop_id
-       and mdc.business_date = v_today_str
-  ) into v_today_locked;
+  select true, mdc.note
+    into v_today_locked, v_today_note
+    from public.mirror_day_closures mdc
+   where mdc.shop_id = v_shop_id
+     and mdc.business_date = v_today_str;
+  v_today_locked := coalesce(v_today_locked, false);
 
   -- Today's totals (completed sales only; voided sales counted separately)
   select jsonb_build_object(
     'business_date', v_today_str,
     'is_locked', v_today_locked,
+    'is_closed', v_today_locked,
+    'closure_note', v_today_note,
     'total_cents', coalesce(sum(case when ms.status = 'completed' then ms.total_cents else 0 end), 0),
     'sales_count', count(*) filter (where ms.status = 'completed'),
     'voided_count', count(*) filter (where ms.status <> 'completed'),
