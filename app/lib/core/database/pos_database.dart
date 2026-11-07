@@ -303,11 +303,40 @@ class PosDatabase {
     return (await getItemById(id))!;
   }
 
-  /// Loads starter wholesale sample items in one atomic transaction.
-  Future<void> loadSampleCatalog({DateTime? now}) async {
+  /// Loads starter sample items in one atomic transaction.
+  /// If [clearExisting] is true:
+  /// - If no sales exist yet, purges existing items and stock movements.
+  /// - If sales exist, deactivates existing items (`active = 0`) to preserve FK integrity.
+  /// If [clearExisting] is false (default):
+  /// - Inserts preset items whose names do not already exist in the catalog.
+  Future<int> loadSampleCatalog({DateTime? now, bool clearExisting = false}) async {
     final ts = (now ?? DateTime.now()).toUtc().toIso8601String();
+    int addedCount = 0;
     await db.transaction((txn) async {
+      if (clearExisting) {
+        final salesCount = Sqflite.firstIntValue(
+              await txn.rawQuery('SELECT COUNT(*) FROM sale_items'),
+            ) ??
+            0;
+        if (salesCount > 0) {
+          await txn.update('items', {'active': 0, 'updated_at': ts});
+        } else {
+          await txn.delete('stock_movements');
+          await txn.delete('items');
+        }
+      }
+
+      final existingRows = await txn.query('items', columns: ['name']);
+      final existingNames = existingRows
+          .map((r) => (r['name'] as String).trim().toLowerCase())
+          .toSet();
+
       for (final sample in SampleData.wholesaleSamples) {
+        final lowerName = sample.name.trim().toLowerCase();
+        if (!clearExisting && existingNames.contains(lowerName)) {
+          continue;
+        }
+
         final itemId = _uuid.v4();
         await txn.insert('items', {
           'id': itemId,
@@ -327,12 +356,15 @@ class PosDatabase {
             itemId: itemId,
             deltaMilli: sample.startingStockMilli,
             type: MovementType.restock,
-            note: 'Sample starting stock',
+            note: 'Preset starting stock',
             timestampIso: ts,
           );
         }
+        existingNames.add(lowerName);
+        addedCount++;
       }
     });
+    return addedCount;
   }
 
   /// "+ Add stock": atomically adds [deltaMilli] to `items.stock_milli` and inserts

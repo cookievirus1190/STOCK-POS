@@ -66,3 +66,4 @@ jobs:
             app/Simple-POS-release.apk
             app/build/app/outputs/flutter-apk/app-release.apk
           generate_release_notes: true
+

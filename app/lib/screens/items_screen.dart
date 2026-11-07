@@ -34,6 +34,66 @@ class _ItemsScreenState extends State<ItemsScreen> {
     super.dispose();
   }
 
+  Future<void> _confirmLoadPresets({required bool replace}) async {
+    await PinGateDialog.guard(
+      context,
+      actionTitle: replace ? 'Reset Catalog to Preset' : 'Load Preset Items',
+      onAuthorized: () async {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(replace ? 'Reset Catalog to Preset?' : 'Add Preset Items?'),
+            content: Text(
+              replace
+                  ? 'This will deactivate or clear current catalog items and replace them with the 25 preset poultry cuts, chicken parts, and hotdog products with SRP prices.\n\nSales and receipt history will remain intact.'
+                  : 'This will add any missing preset poultry cuts, chicken parts, and hotdog products (with official SRP prices) to your current catalog.\n\nExisting items and prices will not be modified.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('CANCEL'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: replace
+                    ? ElevatedButton.styleFrom(backgroundColor: PosTheme.borderRed)
+                    : null,
+                child: Text(replace ? 'RESET & LOAD' : 'ADD PRESETS'),
+              ),
+            ],
+          ),
+        );
+
+        if (confirmed != true || !mounted) return;
+
+        try {
+          final count = await context
+              .read<PosProvider>()
+              .loadPresetCatalog(clearExisting: replace);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                replace
+                    ? 'Catalog reset: $count preset items loaded successfully.'
+                    : 'Added $count new preset items to catalog.',
+              ),
+              backgroundColor: PosTheme.borderGreen,
+            ),
+          );
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to load presets: $e'),
+              backgroundColor: PosTheme.borderRed,
+            ),
+          );
+        }
+      },
+    );
+  }
+
   Future<void> _guardedOpenItemForm({PosItem? existing}) async {
     await PinGateDialog.guard(
       context,
@@ -78,7 +138,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     final isEdit = existing != null;
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final categoryCtrl =
-        TextEditingController(text: existing?.category ?? 'Rice');
+        TextEditingController(text: existing?.category ?? 'Chicken');
     var unitType = existing?.unitType ?? UnitType.kg;
     var enterStockInGrams = false;
 
@@ -290,7 +350,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
-                      children: ['Rice', 'Sugar', 'Feeds', 'Misc'].map((preset) {
+                      children: ['Chicken', 'Product', 'Hotdog', 'Rice', 'Sugar', 'Misc'].map((preset) {
                         return ActionChip(
                           label:
                               Text(preset, style: const TextStyle(fontSize: 11.5)),
@@ -670,6 +730,43 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('ADD ITEM'),
                   ),
+                  const SizedBox(width: 6),
+                  PopupMenuButton<String>(
+                    tooltip: 'Preset Menu Options',
+                    icon: const Icon(Icons.more_vert, size: 20),
+                    onSelected: (val) {
+                      if (val == 'add') {
+                        _confirmLoadPresets(replace: false);
+                      } else if (val == 'replace') {
+                        _confirmLoadPresets(replace: true);
+                      }
+                    },
+                    itemBuilder: (ctx) => [
+                      const PopupMenuItem(
+                        value: 'add',
+                        child: Row(
+                          children: [
+                            Icon(Icons.playlist_add, size: 18),
+                            SizedBox(width: 8),
+                            Text('Load Preset Menu (Add Missing)'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'replace',
+                        child: Row(
+                          children: [
+                            Icon(Icons.restart_alt, size: 18, color: PosTheme.borderRed),
+                            SizedBox(width: 8),
+                            Text(
+                              'Reset & Replace All with Presets',
+                              style: TextStyle(color: PosTheme.borderRed),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ],
@@ -678,10 +775,36 @@ class _ItemsScreenState extends State<ItemsScreen> {
 
         Expanded(
           child: items.isEmpty
-              ? const Center(
-                  child: Text(
-                    'No items found. Tap "ADD ITEM" to add products.',
-                    style: TextStyle(color: PosTheme.textMuted, fontSize: 15),
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.inventory_2_outlined,
+                          size: 48, color: PosTheme.textDim),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'No items found.',
+                        style: TextStyle(color: PosTheme.textMuted, fontSize: 16),
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: () => _guardedOpenItemForm(),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('ADD ITEM'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _confirmLoadPresets(replace: false),
+                            icon: const Icon(Icons.restaurant_menu, size: 18),
+                            label: const Text('LOAD PRESET MENU'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 )
               : ListView.separated(

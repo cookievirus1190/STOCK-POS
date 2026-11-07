@@ -548,6 +548,16 @@ class PosProvider extends ChangeNotifier {
     return item;
   }
 
+  /// Loads the default preset catalog (poultry cuts, parts, hotdogs with SRP).
+  /// If [clearExisting] is true, resets/replaces existing items.
+  /// If [clearExisting] is false, only inserts items that aren't already present.
+  Future<int> loadPresetCatalog({bool clearExisting = false}) async {
+    final count = await db.loadSampleCatalog(clearExisting: clearExisting);
+    await reloadFromDatabase();
+    syncService.triggerBackgroundPush();
+    return count;
+  }
+
   // ===========================================================================
   // BACKUP, RESTORE & OWNER PHONE LINK
   // ===========================================================================

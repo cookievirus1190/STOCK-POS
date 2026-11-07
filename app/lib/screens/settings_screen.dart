@@ -174,6 +174,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _confirmLoadPresets({required bool replace}) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(replace ? 'Reset Catalog to Preset?' : 'Add Preset Items?'),
+        content: Text(
+          replace
+              ? 'This will deactivate or clear current catalog items and replace them with the 25 preset poultry cuts, chicken parts, and hotdog products with SRP prices.\n\nSales and receipt history will remain intact.'
+              : 'This will add any missing preset poultry cuts, chicken parts, and hotdog products (with official SRP prices) to your current catalog.\n\nExisting items and prices will not be modified.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('CANCEL'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: replace
+                ? ElevatedButton.styleFrom(backgroundColor: PosTheme.borderRed)
+                : null,
+            child: Text(replace ? 'RESET & LOAD' : 'ADD PRESETS'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    try {
+      final count = await context
+          .read<PosProvider>()
+          .loadPresetCatalog(clearExisting: replace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            replace
+                ? 'Catalog reset: $count preset items loaded successfully.'
+                : 'Added $count new preset items to catalog.',
+          ),
+          backgroundColor: PosTheme.borderGreen,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to load presets: $e'),
+          backgroundColor: PosTheme.borderRed,
+        ),
+      );
+    }
+  }
+
   Future<void> _backupNow() async {
     try {
       await context.read<PosProvider>().backupNowAndShare();
@@ -508,7 +562,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 3. Offline Backup & Restore
+              // 3. Default Preset Menu (Poultry & Meats)
+              _sectionCard(
+                title: 'DEFAULT PRESET MENU (POULTRY & MEAT)',
+                icon: Icons.restaurant_menu_outlined,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Decoded official price list with 25 items: Fresh Chicken cuts (kg), Chicken parts & offal (kg), and packaged Hotdogs & processed meats (pcs) with standard SRP prices.',
+                      style: TextStyle(fontSize: 12.5, color: PosTheme.textMuted),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: () => _confirmLoadPresets(replace: false),
+                          icon: const Icon(Icons.playlist_add, size: 18),
+                          label: const Text('LOAD PRESET MENU (ADD MISSING)'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _confirmLoadPresets(replace: true),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: PosTheme.borderRed,
+                            side: const BorderSide(color: PosTheme.borderRed),
+                          ),
+                          icon: const Icon(Icons.restart_alt, size: 18),
+                          label: const Text('RESET & REPLACE ALL WITH PRESETS'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Offline Backup & Restore
               _sectionCard(
                 title: 'BACKUP & RESTORE (OFFLINE)',
                 icon: Icons.backup_outlined,

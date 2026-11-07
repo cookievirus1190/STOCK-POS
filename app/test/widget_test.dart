@@ -39,15 +39,15 @@ void main() {
       await tester.tap(find.text('SKIP PIN & NEXT'));
       await tester.pumpAndSettle();
 
-      // Step 3: Load Wholesale Sample Items
+      // Step 3: Load Default Preset Items
       expect(find.text('3. Initial Products'), findsOneWidget);
-      await tester.tap(find.text('LOAD WHOLESALE SAMPLE ITEMS'));
+      await tester.tap(find.text('LOAD DEFAULT PRESET ITEMS'));
       await tester.pumpAndSettle();
 
       // Lands on main POS counter with shop name, sample items, stock badges, and Pay button
       expect(find.text('Mabuhay Wholesale'), findsOneWidget);
-      expect(find.text('Sinandomeng Rice'), findsOneWidget);
-      expect(find.text('250 kg left'), findsOneWidget);
+      expect(find.text('Whole Chicken'), findsOneWidget);
+      expect(find.text('30 kg left'), findsOneWidget);
       expect(find.text('PAY'), findsOneWidget);
 
       // Sync chip must NEVER appear on POS screen

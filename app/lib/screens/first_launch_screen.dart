@@ -361,7 +361,7 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'Load sample wholesale products (rice, sugar, feeds by kg + sacks/oil by piece) to try right away, or start with a blank catalog and add your own items.',
+          'Load preset poultry cuts, chicken parts, and hotdog products with official SRP prices to try right away, or start with a blank catalog and add your own items.',
           style: TextStyle(fontSize: 13, color: PosTheme.textMuted),
         ),
         const SizedBox(height: 20),
@@ -370,7 +370,7 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen> {
           child: ElevatedButton.icon(
             onPressed: _isSaving ? null : () => _finish(loadSamples: true),
             icon: const Icon(Icons.inventory_2_outlined),
-            label: const Text('LOAD WHOLESALE SAMPLE ITEMS'),
+            label: const Text('LOAD DEFAULT PRESET ITEMS'),
           ),
         ),
         const SizedBox(height: 12),
