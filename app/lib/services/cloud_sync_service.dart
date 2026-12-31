@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../core/constants/cloud_defaults.dart';
 import '../core/database/pos_database.dart';
 import '../core/utils/crypto_util.dart';
 import '../models/models.dart';
@@ -59,13 +60,21 @@ class CloudSyncService {
   Future<OwnerLinkConfig> loadConfig() async {
     final settings = await posDb.getAllSettings();
     return OwnerLinkConfig(
-      enabled: settings[SettingsKeys.ownerLinkEnabled] == '1',
-      supabaseUrl: settings[SettingsKeys.supabaseUrl] ?? '',
-      anonKey: settings[SettingsKeys.supabaseAnonKey] ?? '',
+      enabled: CloudDefaults.resolveEnabled(
+        settings[SettingsKeys.ownerLinkEnabled],
+      ),
+      supabaseUrl: CloudDefaults.resolveSupabaseUrl(
+        settings[SettingsKeys.supabaseUrl],
+      ),
+      anonKey: CloudDefaults.resolveAnonKey(
+        settings[SettingsKeys.supabaseAnonKey],
+      ),
       shopCode: settings[SettingsKeys.shopCode] ?? '',
       ownerPin: settings[SettingsKeys.ownerPin] ?? '',
       deviceSecret: settings[SettingsKeys.deviceSecret] ?? '',
-      ownerViewUrl: settings[SettingsKeys.ownerViewUrl] ?? '',
+      ownerViewUrl: CloudDefaults.resolveOwnerViewUrl(
+        settings[SettingsKeys.ownerViewUrl],
+      ),
       lastSyncedAt: settings[SettingsKeys.lastSyncedAt],
     );
   }

@@ -227,5 +227,546 @@ class SampleData {
       startingStockMilli: 20000,
       lowStockMilli: 5000,
     ),
+    // --- HOTDOG PLACEHOLDERS (no SRP yet) ---
+    SampleCatalogItem(
+      name: 'Virginia Premium 1kg',
+      category: 'Hotdog',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Big Shot Hotdog Balls 1kg',
+      category: 'Hotdog',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Big Shot Hotdog Balls 500g',
+      category: 'Hotdog',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+
+    // --- FROZEN FOODS PLACEHOLDERS (no SRP yet) ---
+    SampleCatalogItem(
+      name: 'Big Shot Chicken Siomai 1kg',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Big Shot Beef Siomai 1kg',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Holiday Chicken Siomai 1kg',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Holiday Beef Siomai 1kg',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'El Rancho Burger Patties w/ Cheese 225g',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'El Rancho Corned Beef',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'CDO Burger Patties w/ Cheese',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'CDO Burger Patties',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Virginia Fries 1kg',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Cheese Stick',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Fish Flat 1kg',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Chicken Lumpia',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Chicken Longganisa',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'CDO Chicken Nuggets',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Pampanga\'s Chicken Tocino',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Pampanga\'s Original Tocino',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Pampanga\'s Tenderlicious Tocino',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Crazy Cut Nuggets',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Breast Nuggets',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Orlian 500g',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Tempura 1kg',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Chorizo De Cebu',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Med. Chorizo',
+      category: 'Frozen',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+
+    // --- GROCERY & CONDIMENTS PLACEHOLDERS (no SRP yet) ---
+    SampleCatalogItem(
+      name: 'Toyo Pouch (B)',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Toyo Pouch (S)',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Suka (B)',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Suka (S)',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Oil 1/4',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Oil 1/2',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Oil 1kg',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Mafran Catsup Pouch',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Tomato Sauce Pouch',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Tomato Paste Pouch',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Tidbits Pouch',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Blackbeans Pouch',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Greenpeas Pouch',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Coco Mama Pouch',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Dressing Pouch (Orange)',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Dressing Pouch (White)',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Asin',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Vetsin',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Magic Sarap',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Ginisa Mix',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Crispy Mix',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Beef Cubes',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Chicken Cubes',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Sinigang Mix',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Super Q Bihon',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Pancit Canton',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Sago',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Gulaman',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Condensed Milk',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Evap Angel',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Baking',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Yeast',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Flour',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Egg (Med.)',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'BBQ Stick',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Paminta Seeds',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Paminta Powder',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Coloring',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Ice Cubes 1kg',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Ice Cubes 2kg',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
+    SampleCatalogItem(
+      name: 'Ice Cubes 5kg',
+      category: 'Grocery',
+      unitType: UnitType.pc,
+      priceCents: 100, // Placeholder ₱1.00 — edit in app
+      startingStockMilli: 0,
+      lowStockMilli: 5000,
+    ),
   ];
 }

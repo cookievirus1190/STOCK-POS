@@ -46,9 +46,16 @@ jobs:
 
       - name: Build Release APK
         working-directory: app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          OWNER_VIEW_URL: ${{ secrets.OWNER_VIEW_URL }}
         run: |
           chmod +x android/gradlew
-          flutter build apk --release
+          flutter build apk --release \
+            --dart-define="SUPABASE_URL=${SUPABASE_URL:-}" \
+            --dart-define="SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}" \
+            --dart-define="OWNER_VIEW_URL=${OWNER_VIEW_URL:-}"
           cp build/app/outputs/flutter-apk/app-release.apk Simple-POS-release.apk
 
       - name: Upload Release APK Artifact

@@ -8,8 +8,10 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../core/constants/cloud_defaults.dart';
 import '../core/constants/theme.dart';
 import '../core/utils/crypto_util.dart';
+import '../models/models.dart';
 import '../state/pos_provider.dart';
 
 /// Screen 8: Settings
@@ -92,40 +94,90 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _showChangePinDialog() async {
-    final pin1 = TextEditingController();
-    final pin2 = TextEditingController();
+    final provider = context.read<PosProvider>();
+    final secret1 = TextEditingController();
+    final secret2 = TextEditingController();
+    bool usePassword = provider.isPasswordMode;
+    bool obscure = true;
     String? errorText;
 
-    final newPin = await showDialog<String>(
+    final result = await showDialog<({String secret, bool isPassword})>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) => AlertDialog(
           backgroundColor: PosTheme.panelDark,
-          title: const Text('Set Settings PIN'),
+          title: Text(
+            provider.hasPin ? 'Change Owner Lock' : 'Set Owner Lock',
+          ),
           content: SizedBox(
-            width: 360,
+            width: 390,
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Text(
+                  'Choose how you want to unlock restricted features on this tablet.',
+                  style: TextStyle(fontSize: 12.5, color: PosTheme.textMuted),
+                ),
+                const SizedBox(height: 12),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment<bool>(
+                      value: false,
+                      icon: Icon(Icons.dialpad, size: 16),
+                      label: Text('PIN (4–6 digits)'),
+                    ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      icon: Icon(Icons.password, size: 16),
+                      label: Text('Password'),
+                    ),
+                  ],
+                  selected: {usePassword},
+                  onSelectionChanged: (selection) {
+                    setModalState(() {
+                      usePassword = selection.first;
+                      secret1.clear();
+                      secret2.clear();
+                      errorText = null;
+                    });
+                  },
+                ),
+                const SizedBox(height: 14),
                 TextField(
-                  controller: pin1,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
+                  controller: secret1,
+                  obscureText: obscure,
+                  keyboardType:
+                      usePassword ? TextInputType.text : TextInputType.number,
+                  maxLength: usePassword ? 32 : 6,
                   decoration: InputDecoration(
-                    labelText: 'New PIN (4–6 digits)',
+                    labelText: usePassword
+                        ? 'New Password (min 4 characters)'
+                        : 'New PIN (4–6 digits)',
                     counterText: '',
                     errorText: errorText,
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 19,
+                      ),
+                      onPressed: () => setModalState(() => obscure = !obscure),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  controller: pin2,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  maxLength: 6,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm New PIN',
+                  controller: secret2,
+                  obscureText: obscure,
+                  keyboardType:
+                      usePassword ? TextInputType.text : TextInputType.number,
+                  maxLength: usePassword ? 32 : 6,
+                  decoration: InputDecoration(
+                    labelText: usePassword
+                        ? 'Confirm New Password'
+                        : 'Confirm New PIN',
                     counterText: '',
                   ),
                 ),
@@ -139,38 +191,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                final a = pin1.text.trim();
-                final b = pin2.text.trim();
-                if (!RegExp(r'^\d{4,6}$').hasMatch(a)) {
+                final a = secret1.text.trim();
+                final b = secret2.text.trim();
+                if (usePassword) {
+                  if (a.length < 4) {
+                    setModalState(
+                      () => errorText = 'Password must be at least 4 characters.',
+                    );
+                    return;
+                  }
+                } else if (!RegExp(r'^\d{4,6}$').hasMatch(a)) {
                   setModalState(() => errorText = 'PIN must be 4 to 6 digits.');
                   return;
                 }
                 if (a != b) {
-                  setModalState(() => errorText = 'PINs do not match.');
+                  setModalState(
+                    () => errorText =
+                        usePassword ? 'Passwords do not match.' : 'PINs do not match.',
+                  );
                   return;
                 }
-                Navigator.of(ctx).pop(a);
+                Navigator.of(ctx).pop((secret: a, isPassword: usePassword));
               },
-              child: const Text('SAVE PIN'),
+              child: const Text('SAVE LOCK'),
             ),
           ],
         ),
       ),
     );
 
-    if (newPin == null || !mounted) return;
-    await context.read<PosProvider>().updatePin(newPin);
+    secret1.dispose();
+    secret2.dispose();
+    if (result == null || !mounted) return;
+    await context.read<PosProvider>().updateOwnerAuth(
+          secret: result.secret,
+          isPassword: result.isPassword,
+        );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Settings PIN updated.')),
+      SnackBar(
+        content: Text(
+          result.isPassword
+              ? 'Owner password saved.'
+              : 'Owner PIN saved.',
+        ),
+      ),
     );
   }
 
   Future<void> _removePin() async {
-    await context.read<PosProvider>().updatePin(null);
+    await context.read<PosProvider>().updateOwnerAuth(
+          secret: null,
+          isPassword: false,
+        );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Settings PIN removed.')),
+      const SnackBar(
+        content: Text('Owner lock removed. All features are now open.'),
+      ),
     );
   }
 
@@ -181,8 +259,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: Text(replace ? 'Reset Catalog to Preset?' : 'Add Preset Items?'),
         content: Text(
           replace
-              ? 'This will deactivate or clear current catalog items and replace them with the 25 preset poultry cuts, chicken parts, and hotdog products with SRP prices.\n\nSales and receipt history will remain intact.'
-              : 'This will add any missing preset poultry cuts, chicken parts, and hotdog products (with official SRP prices) to your current catalog.\n\nExisting items and prices will not be modified.',
+              ? 'This will deactivate or clear current catalog items and replace them with all 92 preset items (chicken cuts, chicken parts, hotdogs, frozen foods, and grocery items, with ₱1.00 / 0 stock placeholders for unpriced items).\n\nSales and receipt history will remain intact.'
+              : 'This will add any missing preset items (all 92 chicken cuts, chicken parts, hotdogs, frozen foods, and grocery items, with ₱1.00 / 0 stock placeholders for unpriced items) to your current catalog.\n\nExisting items and prices will not be modified.',
         ),
         actions: [
           TextButton(
@@ -471,7 +549,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Shop Name & Receipt Footer
+              // 1. Owner Lock & Cashier Restrictions
+              _buildOwnerLockCard(provider),
+              const SizedBox(height: 16),
+
+              // 2. Shop Name & Receipt Footer
               _sectionCard(
                 title: 'SHOP & RECEIPT DETAILS',
                 icon: Icons.storefront_outlined,
@@ -503,74 +585,390 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 2. Optional Settings PIN
+              // 3. Owner Phone View (Live Sales & Stock)
               _sectionCard(
-                title: 'SETTINGS PIN (OPTIONAL)',
-                icon: Icons.lock_outline,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                title: 'OWNER PHONE VIEW (LIVE SALES & STOCK)',
+                icon: Icons.phone_android_outlined,
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: PosTheme.bgDark,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: cfg.lastSyncedAt != null
+                          ? PosTheme.borderGreen
+                          : PosTheme.borderMid,
+                    ),
+                  ),
+                  child: Text(
+                    'Last synced ${provider.formattedLastSyncTime}',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color: cfg.lastSyncedAt != null
+                          ? PosTheme.borderGreen
+                          : PosTheme.textMuted,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            provider.hasPin
-                                ? 'Status: PIN Enabled (salted SHA-256)'
-                                : 'Status: No PIN Set',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: provider.hasPin
-                                  ? PosTheme.borderGreen
-                                  : PosTheme.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Guards: viewing past dates in Receipts & Reports, unlocking a closed End-of-Day, voiding sales, stock adjustments, item/price edits, backup/restore, and settings.',
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'See live sales, daily progress, and stock levels from your phone. Your shop records are always saved on this tablet first — even without internet.',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: PosTheme.textMuted,
                             ),
                           ),
+                        ),
+                        if (CloudDefaults.hasPreconfiguredBackend) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: const Color(0xFF16A34A),
+                              ),
+                            ),
+                            child: const Text(
+                              'Built-in Cloud Ready',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF15803D),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    if (CloudDefaults.hasPreconfiguredBackend ||
+                        cfg.isConfigured) ...[
+                      const SizedBox(height: 10),
+                      Material(
+                        color: Colors.transparent,
+                        child: SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          value: _ownerLinkEnabled,
+                          activeThumbColor: PosTheme.borderGreen,
+                          title: const Text(
+                            'Enable Live Sync to Owner Phone',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                          subtitle: const Text(
+                            'Syncs automatically after each sale and every 2 minutes',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: PosTheme.textMuted,
+                            ),
+                          ),
+                          onChanged: (v) =>
+                              setState(() => _ownerLinkEnabled = v),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _ownerPinCtrl,
+                              keyboardType: TextInputType.number,
+                              maxLength: 6,
+                              decoration: const InputDecoration(
+                                labelText: 'Owner Phone PIN (Default: 1234)',
+                                counterText: '',
+                                hintText: '4–6 digits',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          SizedBox(
+                            height: 48,
+                            child: ElevatedButton.icon(
+                              onPressed: _isSyncing
+                                  ? null
+                                  : () => _saveOwnerLink(syncImmediately: true),
+                              icon: const Icon(
+                                Icons.cloud_done_outlined,
+                                size: 17,
+                              ),
+                              label: Text(
+                                _isSyncing ? 'SAVING...' : 'SAVE PIN & SYNC',
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        ElevatedButton(
-                          onPressed: _showChangePinDialog,
-                          child: Text(
-                            provider.hasPin ? 'CHANGE PIN' : 'SET PIN',
+                    ],
+                    if (_shopCodeCtrl.text.trim().isNotEmpty &&
+                        _supabaseUrlCtrl.text.trim().isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: PosTheme.bgDark,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: PosTheme.borderMid),
+                        ),
+                        child: Wrap(
+                          spacing: 20,
+                          runSpacing: 14,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: QrImageView(
+                                data: qrData,
+                                version: QrVersions.auto,
+                                size: 152,
+                              ),
+                            ),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 460),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Scan with Owner Phone Camera',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: PosTheme.textWhite,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Shop Code: ${_shopCodeCtrl.text.trim().toUpperCase()}',
+                                    style: const TextStyle(
+                                      fontFamily: 'Courier',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      color: PosTheme.accentAmber,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  const Text(
+                                    'Enter your Owner Phone PIN once on your phone to view live sales & stock.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: PosTheme.textMuted,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      ElevatedButton.icon(
+                                        onPressed: _isSyncing ? null : _syncNow,
+                                        icon: const Icon(
+                                          Icons.cloud_upload_outlined,
+                                          size: 16,
+                                        ),
+                                        label: Text(
+                                          _isSyncing ? 'SYNCING...' : 'SYNC NOW',
+                                        ),
+                                      ),
+                                      OutlinedButton.icon(
+                                        onPressed: () {
+                                          Clipboard.setData(
+                                            ClipboardData(text: qrData),
+                                          );
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                'Owner link copied to clipboard.',
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        icon: const Icon(Icons.copy, size: 15),
+                                        label: const Text('Copy Link'),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Theme(
+                      data: Theme.of(context).copyWith(
+                        dividerColor: Colors.transparent,
+                      ),
+                      child: ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        initiallyExpanded: !cfg.isConfigured &&
+                            !CloudDefaults.hasPreconfiguredBackend,
+                        leading: const Icon(
+                          Icons.tune,
+                          size: 19,
+                          color: PosTheme.textMuted,
+                        ),
+                        title: const Text(
+                          'Server Connection (Advanced / Pre-configured)',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: PosTheme.textLight,
                           ),
                         ),
-                        if (provider.hasPin)
-                          OutlinedButton(
-                            onPressed: _removePin,
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: PosTheme.borderRed,
-                              side: const BorderSide(color: PosTheme.borderRed),
+                        children: [
+                          const SizedBox(height: 6),
+                          if (!CloudDefaults.hasPreconfiguredBackend &&
+                              !cfg.isConfigured) ...[
+                            Material(
+                              color: Colors.transparent,
+                              child: SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: _ownerLinkEnabled,
+                                activeThumbColor: PosTheme.borderGreen,
+                                title: const Text(
+                                  'Enable Automatic Cloud Sync',
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                onChanged: (v) =>
+                                    setState(() => _ownerLinkEnabled = v),
+                              ),
                             ),
-                            child: const Text('REMOVE PIN'),
+                            const SizedBox(height: 10),
+                          ],
+                          TextField(
+                            controller: _supabaseUrlCtrl,
+                            onChanged: (_) => setState(() {}),
+                            decoration: const InputDecoration(
+                              labelText: 'Project URL',
+                              hintText: 'https://xxxxxxxxxxxx.supabase.co',
+                            ),
                           ),
-                      ],
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _anonKeyCtrl,
+                            onChanged: (_) => setState(() {}),
+                            decoration: const InputDecoration(
+                              labelText: 'Public Anon Key',
+                              hintText: 'eyJhbGciOiJIUzI1NiIsInR5cCI6...',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _shopCodeCtrl,
+                                  onChanged: (_) => setState(() {}),
+                                  decoration: InputDecoration(
+                                    labelText: 'Shop Code',
+                                    suffixIcon: IconButton(
+                                      tooltip: 'Generate new code',
+                                      icon: const Icon(Icons.refresh, size: 18),
+                                      onPressed: () {
+                                        setState(() {
+                                          _shopCodeCtrl.text =
+                                              CryptoUtil.generateShopCode();
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (!CloudDefaults.hasPreconfiguredBackend &&
+                                  !cfg.isConfigured) ...[
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: TextField(
+                                    controller: _ownerPinCtrl,
+                                    keyboardType: TextInputType.number,
+                                    maxLength: 6,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Owner Phone PIN (Default: 1234)',
+                                      counterText: '',
+                                      hintText: '4–6 digits',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _ownerViewUrlCtrl,
+                            onChanged: (_) => setState(() {}),
+                            decoration: const InputDecoration(
+                              labelText: 'Owner Phone Web Link (Optional)',
+                              hintText: 'https://your-owner-view.netlify.app',
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            children: [
+                              ElevatedButton.icon(
+                                onPressed: _isSyncing
+                                    ? null
+                                    : () => _saveOwnerLink(syncImmediately: true),
+                                icon: const Icon(
+                                  Icons.cloud_done_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  _isSyncing
+                                      ? 'SAVING & SYNCING...'
+                                      : 'SAVE & TEST SYNC',
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    _saveOwnerLink(syncImmediately: false),
+                                icon: const Icon(Icons.save_outlined, size: 18),
+                                label: const Text('SAVE ONLY'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
 
-              // 3. Default Preset Menu (Poultry & Meats)
+              // 4. Default Preset Menu
               _sectionCard(
-                title: 'DEFAULT PRESET MENU (POULTRY & MEAT)',
+                title: 'PRESET MENU CATALOG',
                 icon: Icons.restaurant_menu_outlined,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
-                      'Decoded official price list with 25 items: Fresh Chicken cuts (kg), Chicken parts & offal (kg), and packaged Hotdogs & processed meats (pcs) with standard SRP prices.',
+                      'Full preset catalog with 92 items across Chicken, Product, Hotdog, Frozen, and Grocery (25 with official SRP prices + 67 unpriced items with ₱1.00 / 0 stock placeholders ready to edit in-app).',
                       style: TextStyle(fontSize: 12.5, color: PosTheme.textMuted),
                     ),
                     const SizedBox(height: 14),
@@ -581,7 +979,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ElevatedButton.icon(
                           onPressed: () => _confirmLoadPresets(replace: false),
                           icon: const Icon(Icons.playlist_add, size: 18),
-                          label: const Text('LOAD PRESET MENU (ADD MISSING)'),
+                          label: const Text('LOAD MISSING ITEMS'),
                         ),
                         OutlinedButton.icon(
                           onPressed: () => _confirmLoadPresets(replace: true),
@@ -590,7 +988,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             side: const BorderSide(color: PosTheme.borderRed),
                           ),
                           icon: const Icon(Icons.restart_alt, size: 18),
-                          label: const Text('RESET & REPLACE ALL WITH PRESETS'),
+                          label: const Text('RESET & REPLACE ALL'),
                         ),
                       ],
                     ),
@@ -599,7 +997,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 4. Offline Backup & Restore
+              // 5. Offline Backup & Restore
               _sectionCard(
                 title: 'BACKUP & RESTORE (OFFLINE)',
                 icon: Icons.backup_outlined,
@@ -607,7 +1005,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Text(
-                      'Export the SQLite database file to Google Drive, Messenger, USB, or nearby phone. Automatic daily backups keep the last 7 business days in app storage.',
+                      'Save a backup copy of your shop records (sales, receipts, stock, and items) to Google Drive, Messenger, or USB. Daily backups are also kept automatically for 7 days on this tablet.',
                       style: TextStyle(fontSize: 12.5, color: PosTheme.textMuted),
                     ),
                     const SizedBox(height: 14),
@@ -618,7 +1016,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ElevatedButton.icon(
                           onPressed: _backupNow,
                           icon: const Icon(Icons.ios_share_outlined, size: 18),
-                          label: const Text('BACKUP NOW (SHARE DB)'),
+                          label: const Text('SAVE BACKUP COPY'),
                         ),
                         OutlinedButton.icon(
                           onPressed: _pickAndRestoreBackup,
@@ -627,14 +1025,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             side: const BorderSide(color: PosTheme.accentAmber),
                           ),
                           icon: const Icon(Icons.restore_outlined, size: 18),
-                          label: const Text('RESTORE FROM FILE...'),
+                          label: const Text('RESTORE FROM BACKUP'),
                         ),
                       ],
                     ),
                     if (_rotatingBackups.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       const Text(
-                        'AUTOMATIC DAILY BACKUPS (KEEP 7):',
+                        'AUTOMATIC DAILY BACKUPS (LAST 7 DAYS):',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -692,279 +1090,267 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // 4. Supabase Cloud Sync & Owner Phone Link
-              _sectionCard(
-                title: 'SUPABASE CLOUD SYNC & OWNER VIEW',
-                icon: Icons.cloud_sync_outlined,
-                trailing: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: PosTheme.bgDark,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: cfg.lastSyncedAt != null
-                          ? PosTheme.borderGreen
-                          : PosTheme.borderMid,
-                    ),
-                  ),
-                  child: Text(
-                    'Last synced ${provider.formattedLastSyncTime}',
-                    style: TextStyle(
-                      fontFamily: 'Courier',
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                      color: cfg.lastSyncedAt != null
-                          ? PosTheme.borderGreen
-                          : PosTheme.textMuted,
-                    ),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Data is always saved first on this tablet (offline-safe). Enabling Supabase pushes items, photos, stock movements, receipts, and locked End-of-Day sales to your Supabase project automatically.',
-                      style: TextStyle(fontSize: 12.5, color: PosTheme.textMuted),
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: PosTheme.bgDark,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: PosTheme.borderMid),
-                      ),
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'SIMPLE 3-STEP SUPABASE SETUP:',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                              color: PosTheme.accentAmber,
-                              letterSpacing: 0.4,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            '1. Create a free project at supabase.com\n'
-                            '2. In Supabase SQL Editor, paste & run: supabase/migrations/20261103000000_simple_pos_mirror.sql\n'
-                            '3. Copy your Project URL & Anon Public Key (Project Settings → API) below and tap SAVE & TEST PUSH.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              height: 1.45,
-                              color: PosTheme.textLight,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Material(
-                      color: Colors.transparent,
-                      child: SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: _ownerLinkEnabled,
-                        activeThumbColor: PosTheme.borderGreen,
-                        title: const Text(
-                          'Enable Supabase Cloud Sync',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        onChanged: (v) => setState(() => _ownerLinkEnabled = v),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _supabaseUrlCtrl,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: '1. Supabase Project URL (Required)',
-                        hintText: 'https://xxxxxxxxxxxx.supabase.co',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _anonKeyCtrl,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: '2. Supabase Anon Public Key (Required)',
-                        hintText: 'eyJhbGciOiJIUzI1NiIsInR5cCI6...',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _shopCodeCtrl,
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(
-                              labelText: 'Shop Code (Auto-generated)',
-                              suffixIcon: IconButton(
-                                tooltip: 'Generate new code',
-                                icon: const Icon(Icons.refresh, size: 18),
-                                onPressed: () {
-                                  setState(() {
-                                    _shopCodeCtrl.text =
-                                        CryptoUtil.generateShopCode();
-                                  });
-                                },
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: TextField(
-                            controller: _ownerPinCtrl,
-                            keyboardType: TextInputType.number,
-                            maxLength: 6,
-                            decoration: const InputDecoration(
-                              labelText: 'Owner Phone PIN (Default: 1234)',
-                              counterText: '',
-                              hintText: '4–6 digits (defaults to 1234 if blank)',
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _ownerViewUrlCtrl,
-                      onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
-                        labelText: 'Owner View Web App URL (Optional — for QR code)',
-                        hintText: 'https://your-owner-view.netlify.app',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        ElevatedButton.icon(
-                          onPressed: _isSyncing
-                              ? null
-                              : () => _saveOwnerLink(syncImmediately: true),
-                          icon: const Icon(Icons.cloud_done_outlined, size: 18),
-                          label: Text(
-                            _isSyncing
-                                ? 'SAVING & SYNCING...'
-                                : 'SAVE & TEST PUSH',
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => _saveOwnerLink(syncImmediately: false),
-                          icon: const Icon(Icons.save_outlined, size: 18),
-                          label: const Text('SAVE ONLY'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _isSyncing ? null : _syncNow,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: PosTheme.borderBlue,
-                            side: const BorderSide(color: PosTheme.borderBlue),
-                          ),
-                          icon: const Icon(Icons.cloud_upload_outlined, size: 18),
-                          label: Text(_isSyncing ? 'SYNCING...' : 'SYNC NOW'),
-                        ),
-                      ],
-                    ),
-
-                    if (_shopCodeCtrl.text.trim().isNotEmpty &&
-                        _supabaseUrlCtrl.text.trim().isNotEmpty) ...[
-                      const SizedBox(height: 20),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: PosTheme.bgDark,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: PosTheme.borderMid),
-                        ),
-                        child: Wrap(
-                          spacing: 20,
-                          runSpacing: 16,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: QrImageView(
-                                data: qrData,
-                                version: QrVersions.auto,
-                                size: 164,
-                              ),
-                            ),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 480),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Scan with Owner Phone Camera',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: PosTheme.textWhite,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Shop Code: ${_shopCodeCtrl.text.trim().toUpperCase()}',
-                                    style: const TextStyle(
-                                      fontFamily: 'Courier',
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w900,
-                                      color: PosTheme.accentAmber,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Text(
-                                    'Opens owner-view with your Shop Code & Supabase project prefilled. Enter your Owner Phone PIN once on your phone to view live sales & stock.',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: PosTheme.textMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextButton.icon(
-                                    onPressed: () {
-                                      Clipboard.setData(
-                                        ClipboardData(text: qrData),
-                                      );
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                        const SnackBar(
-                                          content: Text(
-                                            'Owner link copied to clipboard.',
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    icon: const Icon(Icons.copy, size: 15),
-                                    label: const Text('Copy Link'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildOwnerLockCard(PosProvider provider) {
+    final r = provider.restrictions;
+    final hasLock = provider.hasPin;
+    final modeLabel = provider.isPasswordMode ? 'Password' : 'PIN';
+
+    Widget presetChip(String label, CashierRestrictions preset) {
+      final selected = hasLock && r.matches(preset);
+      return ChoiceChip(
+        label: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w600,
+          ),
+        ),
+        selected: selected,
+        onSelected: hasLock
+            ? (_) => provider.updateCashierRestrictions(preset)
+            : null,
+      );
+    }
+
+    Widget toggleRow({
+      required String title,
+      required String subtitle,
+      required bool value,
+      required ValueChanged<bool> onChanged,
+    }) {
+      return Material(
+        color: Colors.transparent,
+        child: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: value,
+          activeThumbColor: PosTheme.borderGreen,
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: hasLock ? PosTheme.textWhite : PosTheme.textMuted,
+            ),
+          ),
+          subtitle: Text(
+            subtitle,
+            style: const TextStyle(fontSize: 12, color: PosTheme.textMuted),
+          ),
+          onChanged: hasLock ? onChanged : null,
+        ),
+      );
+    }
+
+    return _sectionCard(
+      title: 'OWNER LOCK & CASHIER RESTRICTIONS',
+      icon: Icons.admin_panel_settings_outlined,
+      trailing: hasLock
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: provider.isOwnerMode
+                    ? const Color(0xFFDCFCE7)
+                    : const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: provider.isOwnerMode
+                      ? const Color(0xFF16A34A)
+                      : const Color(0xFFD97706),
+                ),
+              ),
+              child: Text(
+                provider.isOwnerMode ? 'Owner Mode Active' : 'Protected by $modeLabel',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: provider.isOwnerMode
+                      ? const Color(0xFF15803D)
+                      : const Color(0xFFB45309),
+                ),
+              ),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasLock
+                          ? 'Protected by Owner $modeLabel'
+                          : 'No Owner Lock set (all features open)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: hasLock
+                            ? PosTheme.borderGreen
+                            : PosTheme.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Choose what is off-limits to the cashier below. Cashiers can always ring up sales and view today\'s receipts.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: PosTheme.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: _showChangePinDialog,
+                    icon: const Icon(Icons.lock_outline, size: 17),
+                    label: Text(
+                      hasLock ? 'CHANGE PIN / PASSWORD' : 'SET OWNER LOCK',
+                    ),
+                  ),
+                  if (hasLock && provider.isOwnerMode)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        provider.lockCashierMode();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Locked back to Cashier Mode.'),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.lock, size: 16),
+                      label: const Text('LOCK NOW'),
+                    ),
+                  if (hasLock)
+                    OutlinedButton(
+                      onPressed: _removePin,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: PosTheme.borderRed,
+                        side: const BorderSide(color: PosTheme.borderRed),
+                      ),
+                      child: const Text('REMOVE LOCK'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          const Divider(height: 24),
+          const Text(
+            'QUICK PRESETS',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: PosTheme.textMuted,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              presetChip('Strict Cashier', CashierRestrictions.strictCashier),
+              presetChip('Trusted Staff', CashierRestrictions.trustedStaff),
+              presetChip('Open (Settings Only)', CashierRestrictions.open),
+            ],
+          ),
+          if (!hasLock) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Set an Owner PIN or Password above to turn on cashier restrictions.',
+              style: TextStyle(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: PosTheme.accentAmber,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          const Text(
+            'REQUIRE OWNER UNLOCK FOR:',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: PosTheme.textMuted,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          toggleRow(
+            title: 'Sales Reports & Store Summary',
+            subtitle: 'Hide daily totals, top items, and payment breakdowns',
+            value: r.lockReports,
+            onChanged: (v) =>
+                provider.updateCashierRestrictions(r.copyWith(lockReports: v)),
+          ),
+          toggleRow(
+            title: 'Past Dates & Sales History',
+            subtitle: 'Cashiers only see today\'s receipts and totals',
+            value: r.lockPastDates,
+            onChanged: (v) =>
+                provider.updateCashierRestrictions(r.copyWith(lockPastDates: v)),
+          ),
+          toggleRow(
+            title: 'Manage Items & Edit Prices',
+            subtitle: 'Prevent changing product names, photos, or prices',
+            value: r.lockItems,
+            onChanged: (v) =>
+                provider.updateCashierRestrictions(r.copyWith(lockItems: v)),
+          ),
+          toggleRow(
+            title: 'Stock Adjustments',
+            subtitle: 'Prevent adding stock or changing physical counts',
+            value: r.lockStock,
+            onChanged: (v) =>
+                provider.updateCashierRestrictions(r.copyWith(lockStock: v)),
+          ),
+          toggleRow(
+            title: 'Void Receipts',
+            subtitle: 'Require approval before cancelling a completed sale',
+            value: r.lockVoidSale,
+            onChanged: (v) =>
+                provider.updateCashierRestrictions(r.copyWith(lockVoidSale: v)),
+          ),
+          toggleRow(
+            title: 'Close End-of-Day',
+            subtitle: 'Prevent cashier from locking daily sales',
+            value: r.lockCloseDay,
+            onChanged: (v) =>
+                provider.updateCashierRestrictions(r.copyWith(lockCloseDay: v)),
+          ),
+          toggleRow(
+            title: 'Reopen a Locked Day',
+            subtitle: 'Protect closed daily totals from being unlocked',
+            value: r.lockReopenDay,
+            onChanged: (v) =>
+                provider.updateCashierRestrictions(r.copyWith(lockReopenDay: v)),
+          ),
+          toggleRow(
+            title: 'Export Sales CSV',
+            subtitle: 'Prevent exporting sales spreadsheets',
+            value: r.lockExportBackup,
+            onChanged: (v) => provider
+                .updateCashierRestrictions(r.copyWith(lockExportBackup: v)),
+          ),
+        ],
       ),
     );
   }

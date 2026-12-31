@@ -13,6 +13,8 @@ class SettingsKeys {
   static const String shopName = 'shop_name';
   static const String receiptFooter = 'receipt_footer';
   static const String pinHash = 'settings_pin_hash';
+  static const String pinMode = 'settings_pin_mode'; // 'pin' | 'password'
+  static const String cashierRestrictionsJson = 'cashier_restrictions_json';
   static const String firstLaunchDone = 'first_launch_done';
   static const String activeCartJson = 'active_cart_json';
 

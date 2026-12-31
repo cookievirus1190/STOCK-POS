@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/constants/cloud_defaults.dart';
 import '../core/database/pos_database.dart';
 import '../core/utils/business_date.dart';
 import '../core/utils/crypto_util.dart';
@@ -28,6 +29,9 @@ class PosProvider extends ChangeNotifier {
   String _shopName = 'Simple POS';
   String _receiptFooter = 'Thank you for your business!';
   String? _pinHash;
+  String _pinMode = 'pin'; // 'pin' | 'password'
+  CashierRestrictions _restrictions = CashierRestrictions.strictCashier;
+  bool _isOwnerMode = false;
   OwnerLinkConfig _ownerLinkConfig = const OwnerLinkConfig();
 
   List<PosItem> _allItems = [];
@@ -61,6 +65,11 @@ class PosProvider extends ChangeNotifier {
   String get shopName => _shopName;
   String get receiptFooter => _receiptFooter;
   bool get hasPin => _pinHash != null && _pinHash!.isNotEmpty;
+  bool get isPasswordMode => _pinMode == 'password';
+  bool get isOwnerMode => _isOwnerMode;
+  CashierRestrictions get restrictions => _restrictions;
+  bool isRestricted(bool flag) => hasPin && !_isOwnerMode && flag;
+  bool get isSettingsLocked => hasPin && !_isOwnerMode;
   OwnerLinkConfig get ownerLinkConfig => _ownerLinkConfig;
 
   List<PosItem> get allItems => List.unmodifiable(_allItems);
@@ -139,6 +148,22 @@ class PosProvider extends ChangeNotifier {
     _receiptFooter = settings[SettingsKeys.receiptFooter] ??
         'Thank you for buying wholesale!';
     _pinHash = settings[SettingsKeys.pinHash];
+    _pinMode = settings[SettingsKeys.pinMode] == 'password' ? 'password' : 'pin';
+    if (!hasPin) {
+      _isOwnerMode = false;
+    }
+
+    final rawRestrictions = settings[SettingsKeys.cashierRestrictionsJson];
+    if (rawRestrictions != null && rawRestrictions.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawRestrictions) as Map<String, dynamic>;
+        _restrictions = CashierRestrictions.fromJson(decoded);
+      } catch (_) {
+        _restrictions = CashierRestrictions.strictCashier;
+      }
+    } else {
+      _restrictions = CashierRestrictions.strictCashier;
+    }
 
     var shopCode = settings[SettingsKeys.shopCode] ?? '';
     var deviceSecret = settings[SettingsKeys.deviceSecret] ?? '';
@@ -152,13 +177,21 @@ class PosProvider extends ChangeNotifier {
     }
 
     _ownerLinkConfig = OwnerLinkConfig(
-      enabled: settings[SettingsKeys.ownerLinkEnabled] == '1',
-      supabaseUrl: settings[SettingsKeys.supabaseUrl] ?? '',
-      anonKey: settings[SettingsKeys.supabaseAnonKey] ?? '',
+      enabled: CloudDefaults.resolveEnabled(
+        settings[SettingsKeys.ownerLinkEnabled],
+      ),
+      supabaseUrl: CloudDefaults.resolveSupabaseUrl(
+        settings[SettingsKeys.supabaseUrl],
+      ),
+      anonKey: CloudDefaults.resolveAnonKey(
+        settings[SettingsKeys.supabaseAnonKey],
+      ),
       shopCode: shopCode,
       ownerPin: settings[SettingsKeys.ownerPin] ?? '',
       deviceSecret: deviceSecret,
-      ownerViewUrl: settings[SettingsKeys.ownerViewUrl] ?? '',
+      ownerViewUrl: CloudDefaults.resolveOwnerViewUrl(
+        settings[SettingsKeys.ownerViewUrl],
+      ),
       lastSyncedAt: settings[SettingsKeys.lastSyncedAt],
     );
 
@@ -236,11 +269,13 @@ class PosProvider extends ChangeNotifier {
     required String shopName,
     String receiptFooter = 'Thank you for buying wholesale!',
     String? pin,
+    bool isPassword = false,
     required bool loadSamples,
   }) async {
     final cleanShop =
         shopName.trim().isEmpty ? 'Simple POS' : shopName.trim();
-    final saltedHash = (pin != null && pin.trim().isNotEmpty)
+    final hasSecret = pin != null && pin.trim().isNotEmpty;
+    final saltedHash = hasSecret
         ? CryptoUtil.hashPinWithSalt(pin.trim())
         : null;
 
@@ -248,6 +283,7 @@ class PosProvider extends ChangeNotifier {
       SettingsKeys.shopName: cleanShop,
       SettingsKeys.receiptFooter: receiptFooter.trim(),
       SettingsKeys.pinHash: saltedHash,
+      SettingsKeys.pinMode: hasSecret && isPassword ? 'password' : 'pin',
       SettingsKeys.firstLaunchDone: '1',
     });
 
@@ -262,6 +298,10 @@ class PosProvider extends ChangeNotifier {
     try {
       await backupService.runDailyAutoBackupIfNeeded(db);
     } catch (_) {}
+    if (_ownerLinkConfig.isConfigured) {
+      await syncService.refreshTimerState();
+      syncService.triggerBackgroundPush();
+    }
   }
 
   // ===========================================================================
@@ -289,15 +329,52 @@ class PosProvider extends ChangeNotifier {
     syncService.triggerBackgroundPush();
   }
 
-  Future<void> updatePin(String? newPin) async {
-    if (newPin == null || newPin.trim().isEmpty) {
-      await db.setSetting(SettingsKeys.pinHash, null);
+  void unlockOwnerMode() {
+    if (!hasPin) return;
+    _isOwnerMode = true;
+    notifyListeners();
+  }
+
+  void lockCashierMode() {
+    _isOwnerMode = false;
+    notifyListeners();
+  }
+
+  Future<void> updateOwnerAuth({
+    String? secret,
+    required bool isPassword,
+  }) async {
+    if (secret == null || secret.trim().isEmpty) {
+      await db.setSettingsBatch({
+        SettingsKeys.pinHash: null,
+        SettingsKeys.pinMode: 'pin',
+      });
       _pinHash = null;
+      _pinMode = 'pin';
+      _isOwnerMode = false;
     } else {
-      final hashed = CryptoUtil.hashPinWithSalt(newPin.trim());
-      await db.setSetting(SettingsKeys.pinHash, hashed);
+      final mode = isPassword ? 'password' : 'pin';
+      final hashed = CryptoUtil.hashPinWithSalt(secret.trim());
+      await db.setSettingsBatch({
+        SettingsKeys.pinHash: hashed,
+        SettingsKeys.pinMode: mode,
+      });
       _pinHash = hashed;
+      _pinMode = mode;
+      _isOwnerMode = true;
     }
+    notifyListeners();
+  }
+
+  Future<void> updatePin(String? newPin) =>
+      updateOwnerAuth(secret: newPin, isPassword: false);
+
+  Future<void> updateCashierRestrictions(CashierRestrictions next) async {
+    await db.setSetting(
+      SettingsKeys.cashierRestrictionsJson,
+      jsonEncode(next.toJson()),
+    );
+    _restrictions = next;
     notifyListeners();
   }
 

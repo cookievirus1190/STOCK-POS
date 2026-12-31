@@ -150,7 +150,7 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen> {
                                 ),
                               ),
                               Text(
-                                'Offline-first wholesale counter setup (Step ${_step + 1} of 3)',
+                                'Quick shop setup (Step ${_step + 1} of 3)',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   color: PosTheme.textMuted,
@@ -264,7 +264,7 @@ class _FirstLaunchScreenState extends State<FirstLaunchScreen> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'No logins are required to sell or view reports. An optional PIN guards only voiding sales, stock adjustments, editing items/prices, backups, and settings.',
+          'Selling is always fast and easy. Set an optional Owner PIN now — you can choose a custom password and decide exactly what cashiers can access anytime in Settings.',
           style: TextStyle(fontSize: 13, color: PosTheme.textMuted),
         ),
         const SizedBox(height: 14),

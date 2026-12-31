@@ -42,7 +42,7 @@
     <main id="login-view" class="card login-card">
       <h2>Connect to Your Shop</h2>
       <p class="muted">
-        Scan the QR code in your tablet’s <strong>Settings → Owner Phone Link</strong>,
+        Scan the QR code in your tablet’s <strong>Settings → Owner Phone View</strong>,
         or enter your Shop Code and Owner PIN below.
       </p>
 
@@ -75,7 +75,7 @@
         </label>
 
         <details id="connection-details" class="conn-details">
-          <summary>Supabase Project Connection</summary>
+          <summary>Connection Settings (One-Time Setup)</summary>
           <div class="conn-fields">
             <label class="field">
               <span>Supabase Project URL</span>
@@ -108,7 +108,7 @@
     <main id="dashboard-view" class="dashboard hidden">
       <div id="dash-error" class="alert-error hidden"></div>
 
-      <!-- Today's Summary KPIs -->
+      <!-- Store Overview KPIs (2x2 Grid) -->
       <section class="kpi-grid">
         <div class="card kpi-card highlight-green">
           <div class="kpi-top-row">
@@ -123,6 +123,31 @@
           <strong id="kpi-today-count" class="kpi-value">0</strong>
           <small id="kpi-today-payments" class="muted">Cash ₱0.00</small>
         </div>
+        <div class="card kpi-card highlight-teal">
+          <span class="kpi-label">LAST 7 DAYS</span>
+          <strong id="kpi-7d-total" class="kpi-value">₱0.00</strong>
+          <small id="kpi-7d-avg" class="muted">Avg ₱0.00 / day</small>
+        </div>
+        <button type="button" id="kpi-stock-alerts-card" class="card kpi-card highlight-amber kpi-btn">
+          <span class="kpi-label">STOCK ALERTS</span>
+          <strong id="kpi-stock-alerts" class="kpi-value">0</strong>
+          <small id="kpi-stock-alerts-sub" class="muted">Tap to view low / out</small>
+        </button>
+      </section>
+
+      <!-- Top Selling Items -->
+      <section class="card section-card">
+        <div class="section-header">
+          <div>
+            <h3>Top Selling Items</h3>
+            <small id="top-items-sub" class="muted">Ranked by revenue</small>
+          </div>
+          <div class="segmented">
+            <button type="button" id="btn-top-today" class="seg-btn active">Today</button>
+            <button type="button" id="btn-top-recent" class="seg-btn">Recent</button>
+          </div>
+        </div>
+        <div id="top-items-list" class="list-stack"></div>
       </section>
 
       <!-- Locked End-of-Day Sales Closures -->
@@ -154,7 +179,7 @@
       </section>
 
       <!-- Stock Levels with Low / Out Highlights -->
-      <section class="card section-card">
+      <section id="stock-section" class="card section-card">
         <div class="section-header">
           <div>
             <h3>Current Stock</h3>
@@ -165,6 +190,12 @@
             <button type="button" id="btn-stock-alerts" class="seg-btn">Low / Out</button>
           </div>
         </div>
+        <input
+          type="search"
+          id="stock-search"
+          class="search-input"
+          placeholder="Search items or category..."
+        />
         <div id="stock-list" class="list-stack"></div>
       </section>
 
@@ -185,6 +216,7 @@
     </main>
   </div>
 
+  <script src="./config.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

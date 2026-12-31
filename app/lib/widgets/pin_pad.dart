@@ -185,9 +185,10 @@ class PinPad extends StatelessWidget {
   }
 }
 
-/// Optional Settings PIN Gate Dialog.
-/// Guards only: void sale, stock adjust, item/price edit, backup/restore, and settings.
-/// If no Settings PIN is configured, [guard] runs [onAuthorized] immediately.
+/// Owner PIN / Password Gate Dialog.
+/// Guards configurable actions and screens based on [PosProvider.restrictions].
+/// If Owner Mode is unlocked, [restrictionEnabled] is false, or no Owner Lock
+/// is configured, [guard] runs [onAuthorized] immediately.
 class PinGateDialog extends StatefulWidget {
   final String actionTitle;
   final bool isCreatingFirstPin;
@@ -198,16 +199,19 @@ class PinGateDialog extends StatefulWidget {
     this.isCreatingFirstPin = false,
   });
 
-  /// Checks whether a Settings PIN is configured; if not, runs [onAuthorized]
-  /// directly unless [requirePinSetupIfMissing] is true (used for viewing
-  /// past dates or locking End-of-Day).
+  /// Checks whether the action is locked for the current session.
   static Future<bool> guard(
     BuildContext context, {
     required String actionTitle,
+    bool restrictionEnabled = true,
     bool requirePinSetupIfMissing = false,
     FutureOr<void> Function()? onAuthorized,
   }) async {
     final provider = context.read<PosProvider>();
+    if (!restrictionEnabled || provider.isOwnerMode) {
+      await onAuthorized?.call();
+      return true;
+    }
     if (!provider.hasPin && !requirePinSetupIfMissing) {
       await onAuthorized?.call();
       return true;
@@ -232,8 +236,17 @@ class PinGateDialog extends StatefulWidget {
 }
 
 class _PinGateDialogState extends State<PinGateDialog> {
+  final TextEditingController _passwordCtrl = TextEditingController();
   String _pin = '';
+  bool _obscurePassword = true;
+  bool _keepOwnerMode = true;
   String? _errorText;
+
+  @override
+  void dispose() {
+    _passwordCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _verify() async {
     final provider = context.read<PosProvider>();
@@ -247,18 +260,32 @@ class _PinGateDialogState extends State<PinGateDialog> {
       return;
     }
 
-    if (provider.verifyPin(_pin)) {
-      Navigator.of(context).pop(true);
+    final secret = provider.isPasswordMode ? _passwordCtrl.text : _pin;
+    if (secret.trim().isEmpty) {
+      setState(() => _errorText = 'Please enter your owner ${provider.isPasswordMode ? 'password' : 'PIN'}.');
+      return;
+    }
+
+    if (provider.verifyPin(secret)) {
+      if (_keepOwnerMode) {
+        provider.unlockOwnerMode();
+      }
+      if (mounted) Navigator.of(context).pop(true);
     } else {
       setState(() {
         _pin = '';
-        _errorText = 'Incorrect PIN. Please try again.';
+        _passwordCtrl.clear();
+        _errorText =
+            'Incorrect ${provider.isPasswordMode ? 'password' : 'PIN'}. Please try again.';
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<PosProvider>();
+    final usePassword = !widget.isCreatingFirstPin && provider.isPasswordMode;
+
     return Dialog(
       backgroundColor: PosTheme.panelDark,
       shape: RoundedRectangleBorder(
@@ -266,8 +293,8 @@ class _PinGateDialogState extends State<PinGateDialog> {
         side: const BorderSide(color: PosTheme.borderMid, width: 1.5),
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
-        child: Padding(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -308,7 +335,7 @@ class _PinGateDialogState extends State<PinGateDialog> {
                     border: Border.all(color: PosTheme.borderBlue),
                   ),
                   child: const Text(
-                    'No PIN set yet. Create a 4–6 digit Owner PIN now to protect past dates and settings.',
+                    'Create a 4–6 digit Owner PIN to protect restricted features and settings.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: PosTheme.textLight),
                   ),
@@ -320,7 +347,7 @@ class _PinGateDialogState extends State<PinGateDialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: PosTheme.accentRed.withValues(alpha: 0.25),
+                    color: PosTheme.accentRed.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(color: PosTheme.borderRed),
                   ),
@@ -336,16 +363,80 @@ class _PinGateDialogState extends State<PinGateDialog> {
                 ),
                 const SizedBox(height: 10),
               ],
-              PinPad(
-                pin: _pin,
-                onPinChanged: (val) {
-                  setState(() {
-                    _pin = val;
-                    _errorText = null;
-                  });
-                },
-                onSubmit: _verify,
-              ),
+              if (usePassword) ...[
+                TextField(
+                  controller: _passwordCtrl,
+                  autofocus: true,
+                  obscureText: _obscurePassword,
+                  onSubmitted: (_) => _verify(),
+                  onChanged: (_) {
+                    if (_errorText != null) {
+                      setState(() => _errorText = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: 'Owner Password',
+                    hintText: 'Enter your password',
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 20,
+                      ),
+                      onPressed: () => setState(
+                        () => _obscurePassword = !_obscurePassword,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    onPressed: _verify,
+                    icon: const Icon(Icons.lock_open, size: 18),
+                    label: const Text('UNLOCK'),
+                  ),
+                ),
+              ] else
+                PinPad(
+                  pin: _pin,
+                  onPinChanged: (val) {
+                    setState(() {
+                      _pin = val;
+                      _errorText = null;
+                    });
+                  },
+                  onSubmit: _verify,
+                ),
+              if (!widget.isCreatingFirstPin) ...[
+                const SizedBox(height: 10),
+                InkWell(
+                  onTap: () => setState(() => _keepOwnerMode = !_keepOwnerMode),
+                  borderRadius: BorderRadius.circular(6),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        value: _keepOwnerMode,
+                        onChanged: (v) =>
+                            setState(() => _keepOwnerMode = v ?? true),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'Stay in Owner Mode until I tap Lock',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: PosTheme.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),

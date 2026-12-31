@@ -38,6 +38,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     await PinGateDialog.guard(
       context,
       actionTitle: replace ? 'Reset Catalog to Preset' : 'Load Preset Items',
+      restrictionEnabled: context.read<PosProvider>().restrictions.lockItems,
       onAuthorized: () async {
         final confirmed = await showDialog<bool>(
           context: context,
@@ -45,8 +46,8 @@ class _ItemsScreenState extends State<ItemsScreen> {
             title: Text(replace ? 'Reset Catalog to Preset?' : 'Add Preset Items?'),
             content: Text(
               replace
-                  ? 'This will deactivate or clear current catalog items and replace them with the 25 preset poultry cuts, chicken parts, and hotdog products with SRP prices.\n\nSales and receipt history will remain intact.'
-                  : 'This will add any missing preset poultry cuts, chicken parts, and hotdog products (with official SRP prices) to your current catalog.\n\nExisting items and prices will not be modified.',
+                  ? 'This will deactivate or clear current catalog items and replace them with all 92 preset items (chicken cuts, chicken parts, hotdogs, frozen foods, and grocery items, with ₱1.00 / 0 stock placeholders for unpriced items).\n\nSales and receipt history will remain intact.'
+                  : 'This will add any missing preset items (all 92 chicken cuts, chicken parts, hotdogs, frozen foods, and grocery items, with ₱1.00 / 0 stock placeholders for unpriced items) to your current catalog.\n\nExisting items and prices will not be modified.',
             ),
             actions: [
               TextButton(
@@ -98,6 +99,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     await PinGateDialog.guard(
       context,
       actionTitle: existing == null ? 'Add New Item' : 'Edit ${existing.name}',
+      restrictionEnabled: context.read<PosProvider>().restrictions.lockItems,
       onAuthorized: () => _showItemFormModal(existing: existing),
     );
   }
@@ -106,6 +108,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     await PinGateDialog.guard(
       context,
       actionTitle: '${item.active ? 'Deactivate' : 'Activate'} ${item.name}',
+      restrictionEnabled: context.read<PosProvider>().restrictions.lockItems,
       onAuthorized: () async {
         await context.read<PosProvider>().updateItem(
               id: item.id,
@@ -350,7 +353,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
-                      children: ['Chicken', 'Product', 'Hotdog', 'Rice', 'Sugar', 'Misc'].map((preset) {
+                      children: ['Chicken', 'Product', 'Hotdog', 'Frozen', 'Grocery', 'Misc'].map((preset) {
                         return ActionChip(
                           label:
                               Text(preset, style: const TextStyle(fontSize: 11.5)),

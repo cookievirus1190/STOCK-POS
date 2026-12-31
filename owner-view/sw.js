@@ -1,8 +1,9 @@
-const CACHE_NAME = 'simple-pos-owner-v1';
+const CACHE_NAME = 'simple-pos-owner-v2';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './config.js',
   './app.js',
   './manifest.webmanifest',
   './icons/icon.svg',

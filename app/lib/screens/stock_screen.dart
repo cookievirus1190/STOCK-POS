@@ -36,6 +36,7 @@ class _StockScreenState extends State<StockScreen> {
     await PinGateDialog.guard(
       context,
       actionTitle: 'Add Stock — ${item.name}',
+      restrictionEnabled: context.read<PosProvider>().restrictions.lockStock,
       onAuthorized: () => _showAddStockModal(item),
     );
   }
@@ -185,6 +186,7 @@ class _StockScreenState extends State<StockScreen> {
     await PinGateDialog.guard(
       context,
       actionTitle: 'Set Actual Count — ${item.name}',
+      restrictionEnabled: context.read<PosProvider>().restrictions.lockStock,
       onAuthorized: () => _showSetActualCountModal(item),
     );
   }

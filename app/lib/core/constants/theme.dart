@@ -43,6 +43,8 @@ class PosTheme {
   static const Color catChickenBorder = Color(0xFFD97706); // Warm amber for poultry cuts
   static const Color catProductBorder = Color(0xFFB91C1C); // Crimson / red for chicken parts & organs
   static const Color catHotdogBorder = Color(0xFF0284C7);  // Vivid blue for hotdog & processed meats
+  static const Color catFrozenBorder = Color(0xFF0D9488);  // Teal for frozen foods
+  static const Color catGroceryBorder = Color(0xFF15803D); // Green for grocery & condiments
   static const Color catRiceBorder = Color(0xFF0056B3);
   static const Color catSugarBorder = Color(0xFFD97706);
   static const Color catFeedsBorder = Color(0xFF0284C7);
@@ -70,6 +72,12 @@ class PosTheme {
         c.contains('roll') ||
         c.contains('balls')) {
       return catHotdogBorder;
+    }
+    if (c.contains('frozen')) {
+      return catFrozenBorder;
+    }
+    if (c.contains('grocery')) {
+      return catGroceryBorder;
     }
     if (c.contains('rice') || c.contains('bigas') || c.contains('grain')) {
       return catRiceBorder;

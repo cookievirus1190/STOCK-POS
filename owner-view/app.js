@@ -10,6 +10,8 @@
   let summaryData = null;
   let selectedRangeDays = 7; // 7 | 30
   let stockFilter = 'all'; // 'all' | 'alerts'
+  let stockSearch = '';
+  let topItemsScope = 'today'; // 'today' | 'recent'
   let expandedReceiptIds = new Set();
   let refreshTimer = null;
   let deferredInstallPrompt = null;
@@ -39,6 +41,15 @@
   const elKpiTodayDate = document.getElementById('kpi-today-date');
   const elKpiTodayCount = document.getElementById('kpi-today-count');
   const elKpiTodayPayments = document.getElementById('kpi-today-payments');
+  const elKpi7dTotal = document.getElementById('kpi-7d-total');
+  const elKpi7dAvg = document.getElementById('kpi-7d-avg');
+  const elKpiStockAlertsCard = document.getElementById('kpi-stock-alerts-card');
+  const elKpiStockAlerts = document.getElementById('kpi-stock-alerts');
+  const elKpiStockAlertsSub = document.getElementById('kpi-stock-alerts-sub');
+  const elBtnTopToday = document.getElementById('btn-top-today');
+  const elBtnTopRecent = document.getElementById('btn-top-recent');
+  const elTopItemsSub = document.getElementById('top-items-sub');
+  const elTopItemsList = document.getElementById('top-items-list');
   const elEodSummaryText = document.getElementById('eod-summary-text');
   const elEodList = document.getElementById('eod-list');
 
@@ -48,6 +59,8 @@
   const elDailyChart = document.getElementById('daily-chart');
   const elDailyList = document.getElementById('daily-list');
 
+  const elStockSection = document.getElementById('stock-section');
+  const elStockSearch = document.getElementById('stock-search');
   const elBtnStockAll = document.getElementById('btn-stock-all');
   const elBtnStockAlerts = document.getElementById('btn-stock-alerts');
   const elStockSummaryText = document.getElementById('stock-summary-text');
@@ -227,10 +240,107 @@
     elKpiTodayPayments.textContent =
       `Cash ${formatPhpCents(today.cash_cents || 0)} • GCash ${formatPhpCents(today.gcash_cents || 0)}`;
 
+    // 7-day KPI
+    const r7 = data.range_7d || {};
+    const total7d = Number(r7.total_cents || 0);
+    if (elKpi7dTotal) elKpi7dTotal.textContent = formatPhpCents(total7d);
+    if (elKpi7dAvg) {
+      elKpi7dAvg.textContent = `Avg ${formatPhpCents(Math.round(total7d / 7))} / day`;
+    }
+
+    // Stock alerts KPI
+    const allStock = Array.isArray(data.stock) ? data.stock : [];
+    const alertsCount = allStock.filter(
+      (i) => Boolean(i.is_out) || Number(i.stock_milli) <= 0 || Boolean(i.is_low)
+    ).length;
+    if (elKpiStockAlerts) elKpiStockAlerts.textContent = String(alertsCount);
+    if (elKpiStockAlertsSub) {
+      elKpiStockAlertsSub.textContent =
+        alertsCount === 0
+          ? 'All items well stocked'
+          : `Tap to view ${alertsCount} low / out`;
+    }
+
+    renderTopItems();
     renderDayClosures();
     renderDailySales();
     renderStockList();
     renderRecentReceipts();
+  }
+
+  function renderTopItems() {
+    if (!summaryData || !elTopItemsList) return;
+    if (elBtnTopToday) elBtnTopToday.classList.toggle('active', topItemsScope === 'today');
+    if (elBtnTopRecent) elBtnTopRecent.classList.toggle('active', topItemsScope === 'recent');
+
+    const sales = Array.isArray(summaryData.recent_sales)
+      ? summaryData.recent_sales
+      : [];
+    const todayDate = (summaryData.today && summaryData.today.business_date) || '';
+    const filteredSales = sales.filter((s) => {
+      if (s.status !== 'completed') return false;
+      if (topItemsScope === 'today' && todayDate) {
+        return s.business_date === todayDate;
+      }
+      return true;
+    });
+
+    const map = new Map();
+    for (const sale of filteredSales) {
+      const items = Array.isArray(sale.items) ? sale.items : [];
+      for (const li of items) {
+        const name = String(li.name_snapshot || 'Item').trim();
+        const unitType = li.unit_type || 'pc';
+        const key = `${name}::${unitType}`;
+        const prev = map.get(key) || { name, unitType, qtyMilli: 0, revenueCents: 0 };
+        prev.qtyMilli += Number(li.qty_milli || 0);
+        prev.revenueCents += Number(li.line_total_cents || 0);
+        map.set(key, prev);
+      }
+    }
+
+    const top = [...map.values()]
+      .sort((a, b) => b.revenueCents - a.revenueCents)
+      .slice(0, 8);
+
+    if (elTopItemsSub) {
+      elTopItemsSub.textContent =
+        topItemsScope === 'today'
+          ? `Today's best sellers (${filteredSales.length} sales)`
+          : `Across latest ${filteredSales.length} synced sales`;
+    }
+
+    if (top.length === 0) {
+      elTopItemsList.innerHTML = `<div class="muted">${
+        topItemsScope === 'today'
+          ? 'No completed sales synced for today yet.'
+          : 'No completed sales synced yet.'
+      }</div>`;
+      return;
+    }
+
+    elTopItemsList.innerHTML = top
+      .map(
+        (item, idx) => `
+        <div class="stock-row">
+          <div class="stock-left">
+            <span class="top-rank">${idx + 1}</span>
+            <div>
+              <div class="stock-title">${escapeHtml(item.name)}</div>
+              <div class="stock-sub">${escapeHtml(
+                formatQtyMilli(item.qtyMilli, item.unitType, item.unitType === 'kg')
+              )} sold</div>
+            </div>
+          </div>
+          <div class="stock-right">
+            <div class="stock-qty" style="color: var(--brand-blue);">${formatPhpCents(
+              item.revenueCents
+            )}</div>
+          </div>
+        </div>
+      `
+      )
+      .join('');
   }
 
   function renderDayClosures() {
@@ -327,17 +437,27 @@
   function renderStockList() {
     if (!summaryData) return;
     const allStock = Array.isArray(summaryData.stock) ? summaryData.stock : [];
-    const alertsCount = allStock.filter((i) => i.is_out || i.is_low).length;
+    const alertsCount = allStock.filter(
+      (i) => Boolean(i.is_out) || Number(i.stock_milli) <= 0 || Boolean(i.is_low)
+    ).length;
 
     elBtnStockAll.classList.toggle('active', stockFilter === 'all');
     elBtnStockAlerts.classList.toggle('active', stockFilter === 'alerts');
     elBtnStockAlerts.textContent = `Low / Out (${alertsCount})`;
     elStockSummaryText.textContent = `${allStock.length} active items • ${alertsCount} low or out`;
 
-    const filtered =
-      stockFilter === 'alerts'
-        ? allStock.filter((i) => i.is_out || i.is_low)
-        : allStock;
+    const q = stockSearch.trim().toLowerCase();
+    const filtered = allStock.filter((i) => {
+      if (stockFilter === 'alerts' && !(i.is_out || Number(i.stock_milli) <= 0 || i.is_low)) {
+        return false;
+      }
+      if (q) {
+        const name = String(i.name || '').toLowerCase();
+        const cat = String(i.category || '').toLowerCase();
+        return name.includes(q) || cat.includes(q);
+      }
+      return true;
+    });
 
     if (filtered.length === 0) {
       elStockList.innerHTML = `<div class="muted">No items match this filter.</div>`;
@@ -552,6 +672,37 @@
     renderStockList();
   });
 
+  if (elBtnTopToday) {
+    elBtnTopToday.addEventListener('click', () => {
+      topItemsScope = 'today';
+      renderTopItems();
+    });
+  }
+
+  if (elBtnTopRecent) {
+    elBtnTopRecent.addEventListener('click', () => {
+      topItemsScope = 'recent';
+      renderTopItems();
+    });
+  }
+
+  if (elKpiStockAlertsCard) {
+    elKpiStockAlertsCard.addEventListener('click', () => {
+      stockFilter = 'alerts';
+      renderStockList();
+      if (elStockSection) {
+        elStockSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
+  if (elStockSearch) {
+    elStockSearch.addEventListener('input', (e) => {
+      stockSearch = e.target.value || '';
+      renderStockList();
+    });
+  }
+
   elReceiptsList.addEventListener('click', (e) => {
     const card = e.target.closest('.receipt-card');
     if (!card) return;
@@ -594,12 +745,19 @@
 
   // Bootstrap
   function init() {
+    const defaults = window.SIMPLE_POS_DEFAULTS || {};
+    const defaultUrl = String(defaults.supabaseUrl || '').trim();
+    const defaultAnon = String(defaults.anonKey || '').trim();
+    const hasDefaults = Boolean(defaultUrl && defaultAnon);
+
     const qr = parseQrQueryParams();
     const stored = loadStoredCredentials();
 
     const shopCode = qr.shop || (stored && stored.shopCode) || '';
-    const supabaseUrl = qr.url || (stored && stored.supabaseUrl) || '';
-    const anonKey = qr.anon || (stored && stored.anonKey) || '';
+    const supabaseUrl =
+      qr.url || (stored && stored.supabaseUrl) || defaultUrl || '';
+    const anonKey =
+      qr.anon || (stored && stored.anonKey) || defaultAnon || '';
     const ownerPin = !qr.shop && stored ? stored.ownerPin || '' : '';
 
     elInputShopCode.value = shopCode;
@@ -607,8 +765,14 @@
     elInputAnonKey.value = anonKey;
     elInputOwnerPin.value = ownerPin;
 
-    // Expand connection settings only if Supabase URL / Anon Key aren't prefilled yet
-    elConnDetails.open = !(supabaseUrl && anonKey);
+    // Hide technical connection details completely when baked in at deploy time
+    if (hasDefaults && !qr.url && !qr.anon) {
+      elConnDetails.classList.add('hidden');
+      elConnDetails.open = false;
+    } else {
+      elConnDetails.classList.remove('hidden');
+      elConnDetails.open = !(supabaseUrl && anonKey);
+    }
 
     if (shopCode && ownerPin && supabaseUrl && anonKey) {
       loadAndShowDashboard(

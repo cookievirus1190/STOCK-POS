@@ -7,7 +7,6 @@ import '../core/utils/business_date.dart';
 import '../core/utils/currency_formatter.dart';
 import '../models/models.dart';
 import '../state/pos_provider.dart';
-import '../widgets/end_of_day_dialog.dart';
 import '../widgets/pin_pad.dart';
 import 'receipt_dialog.dart';
 
@@ -65,11 +64,14 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
   }
 
   Future<void> _unlockAndPickOtherDate() async {
-    if (!_historyUnlocked) {
+    final provider = context.read<PosProvider>();
+    final needsGate = provider.isRestricted(provider.restrictions.lockPastDates) &&
+        !_historyUnlocked;
+    if (needsGate) {
       final ok = await PinGateDialog.guard(
         context,
         actionTitle: 'Unlock Past Dates Receipts',
-        requirePinSetupIfMissing: true,
+        restrictionEnabled: provider.restrictions.lockPastDates,
       );
       if (!ok || !mounted) return;
       setState(() => _historyUnlocked = true);
@@ -93,11 +95,14 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
   }
 
   Future<void> _toggleAllDatesHistory() async {
-    if (!_historyUnlocked) {
+    final provider = context.read<PosProvider>();
+    final needsGate = provider.isRestricted(provider.restrictions.lockPastDates) &&
+        !_historyUnlocked;
+    if (needsGate) {
       final ok = await PinGateDialog.guard(
         context,
         actionTitle: 'Unlock All Dates History',
-        requirePinSetupIfMissing: true,
+        restrictionEnabled: provider.restrictions.lockPastDates,
       );
       if (!ok || !mounted) return;
     }
@@ -120,18 +125,6 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
     await _loadSales();
   }
 
-  Future<void> _openEndOfDay() async {
-    final targetDate =
-        _showAllDates ? BusinessDateUtil.todayManila() : _selectedDate;
-    final changed = await EndOfDayDialog.show(
-      context,
-      businessDate: targetDate,
-    );
-    if (changed && mounted) {
-      await _loadSales();
-    }
-  }
-
   Future<void> _promptVoidSale(Sale sale) async {
     if (_lockedDates.contains(sale.businessDate)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -148,6 +141,7 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
     await PinGateDialog.guard(
       context,
       actionTitle: 'Authorize Void (${sale.receiptNo})',
+      restrictionEnabled: context.read<PosProvider>().restrictions.lockVoidSale,
       onAuthorized: () => _showVoidReasonDialog(sale),
     );
   }
@@ -278,6 +272,9 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<PosProvider>();
+    final canViewPast = !provider.isRestricted(provider.restrictions.lockPastDates) ||
+        _historyUnlocked;
     final todayStr = BusinessDateUtil.todayManila();
     final isViewingToday = !_showAllDates && _selectedDate == todayStr;
     final activeDateLocked =
@@ -398,7 +395,7 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
                 ],
               ),
 
-              // Date History (PIN-gated) + End-of-Day Button
+              // Date History (PIN-gated when restricted)
               Wrap(
                 spacing: 8,
                 runSpacing: 6,
@@ -410,14 +407,14 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
                       side: const BorderSide(color: PosTheme.borderMid),
                     ),
                     icon: Icon(
-                      _historyUnlocked ? Icons.date_range : Icons.lock_outline,
+                      canViewPast ? Icons.date_range : Icons.lock_outline,
                       size: 16,
-                      color: _historyUnlocked
+                      color: canViewPast
                           ? PosTheme.borderBlue
                           : PosTheme.accentAmber,
                     ),
                     label: Text(
-                      _historyUnlocked ? 'Pick Date' : 'Other Dates (PIN)',
+                      canViewPast ? 'Pick Date' : 'Other Dates',
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
@@ -434,24 +431,26 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
                       ),
                     ),
                     icon: Icon(
-                      _historyUnlocked ? Icons.history : Icons.lock_outline,
+                      canViewPast ? Icons.history : Icons.lock_outline,
                       size: 16,
                     ),
                     label: Text(
-                      _showAllDates ? 'Showing All' : 'All History (PIN)',
+                      _showAllDates
+                          ? 'Showing All'
+                          : (canViewPast ? 'All History' : 'All History'),
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
-                  if (_historyUnlocked || !isViewingToday)
+                  if (!isViewingToday || _historyUnlocked)
                     TextButton.icon(
                       onPressed: _lockBackToToday,
                       icon: const Icon(
-                        Icons.lock_clock,
+                        Icons.today_outlined,
                         size: 16,
                         color: PosTheme.borderGreen,
                       ),
                       label: const Text(
-                        'Lock to Today',
+                        'Back to Today',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -459,29 +458,6 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
                         ),
                       ),
                     ),
-                  ElevatedButton.icon(
-                    onPressed: _openEndOfDay,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: activeDateLocked
-                          ? PosTheme.cardDark
-                          : PosTheme.accentGreen,
-                      side: BorderSide(
-                        color: activeDateLocked
-                            ? PosTheme.accentAmber
-                            : PosTheme.borderGreen,
-                      ),
-                    ),
-                    icon: Icon(
-                      activeDateLocked
-                          ? Icons.lock_outline
-                          : Icons.cloud_upload_outlined,
-                      size: 17,
-                    ),
-                    label: Text(
-                      activeDateLocked ? 'VIEW EOD LOCK' : 'END OF DAY',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ),
                 ],
               ),
             ],
@@ -579,7 +555,7 @@ class _ReceiptsListScreenState extends State<ReceiptsListScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: isVoided ? const Color(0xFF1E1418) : PosTheme.panelDark,
+          color: isVoided ? const Color(0xFFFEF2F2) : PosTheme.panelDark,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isVoided

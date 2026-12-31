@@ -43,11 +43,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _selectPreset(_ReportRangePreset preset) async {
-    if (preset != _ReportRangePreset.today && !_historyUnlocked) {
+    final provider = context.read<PosProvider>();
+    final needsGate = preset != _ReportRangePreset.today &&
+        provider.isRestricted(provider.restrictions.lockPastDates) &&
+        !_historyUnlocked;
+    if (needsGate) {
       final ok = await PinGateDialog.guard(
         context,
         actionTitle: 'Unlock Historical Sales Reports',
-        requirePinSetupIfMissing: true,
+        restrictionEnabled: provider.restrictions.lockPastDates,
       );
       if (!ok || !mounted) return;
       setState(() => _historyUnlocked = true);
@@ -88,11 +92,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _pickCustomDateRange() async {
-    if (!_historyUnlocked) {
+    final provider = context.read<PosProvider>();
+    final needsGate =
+        provider.isRestricted(provider.restrictions.lockPastDates) &&
+            !_historyUnlocked;
+    if (needsGate) {
       final ok = await PinGateDialog.guard(
         context,
         actionTitle: 'Unlock Custom Date Range',
-        requirePinSetupIfMissing: true,
+        restrictionEnabled: provider.restrictions.lockPastDates,
       );
       if (!ok || !mounted) return;
       setState(() => _historyUnlocked = true);
@@ -154,9 +162,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Future<void> _exportCsv() async {
     if (_isExporting) return;
+    final provider = context.read<PosProvider>();
+    final allowed = await PinGateDialog.guard(
+      context,
+      actionTitle: 'Export Sales CSV',
+      restrictionEnabled: provider.restrictions.lockExportBackup,
+    );
+    if (!allowed || !mounted) return;
     setState(() => _isExporting = true);
     try {
-      final provider = context.read<PosProvider>();
       final csv = await provider.db.generateReportCsv(
         startDate: _startDate,
         endDate: _endDate,
@@ -180,12 +194,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<PosProvider>();
+    final canViewPast = !provider.isRestricted(provider.restrictions.lockPastDates) ||
+        _historyUnlocked;
     final r = _report;
     final todayStr = BusinessDateUtil.todayManila();
     final activeSingleDate = _startDate == _endDate ? _startDate : todayStr;
     final activeClosure = _closures
         .where((c) => c.businessDate == activeSingleDate)
         .firstOrNull;
+    final avgSaleCents = (r != null && r.completedSalesCount > 0)
+        ? (r.totalSalesCents / r.completedSalesCount).round()
+        : 0;
 
     return Column(
       children: [
@@ -213,17 +233,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   _rangeBtn(
                     'Yesterday',
                     _ReportRangePreset.yesterday,
-                    locked: !_historyUnlocked,
+                    locked: !canViewPast,
                   ),
                   _rangeBtn(
                     'Last 7 Days',
                     _ReportRangePreset.last7Days,
-                    locked: !_historyUnlocked,
+                    locked: !canViewPast,
                   ),
                   _rangeBtn(
                     'Last 30 Days',
                     _ReportRangePreset.last30Days,
-                    locked: !_historyUnlocked,
+                    locked: !canViewPast,
                   ),
                   OutlinedButton.icon(
                     onPressed: _pickCustomDateRange,
@@ -238,11 +258,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       ),
                     ),
                     icon: Icon(
-                      _historyUnlocked
+                      canViewPast
                           ? Icons.date_range_outlined
                           : Icons.lock_outline,
                       size: 16,
-                      color: _historyUnlocked
+                      color: canViewPast
                           ? PosTheme.textLight
                           : PosTheme.accentAmber,
                     ),
@@ -251,19 +271,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           ? (_startDate == _endDate
                               ? _startDate
                               : '$_startDate → $_endDate')
-                          : (_historyUnlocked ? 'Pick Dates' : 'Other Dates (PIN)'),
+                          : (canViewPast ? 'Pick Dates' : 'Other Dates'),
                     ),
                   ),
-                  if (_historyUnlocked)
+                  if (_historyUnlocked &&
+                      provider.isRestricted(provider.restrictions.lockPastDates))
                     TextButton.icon(
                       onPressed: _lockToTodayOnly,
                       icon: const Icon(
-                        Icons.lock_clock,
+                        Icons.today_outlined,
                         size: 16,
                         color: PosTheme.borderGreen,
                       ),
                       label: const Text(
-                        'Lock to Today',
+                        'Back to Today',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -368,8 +389,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                   const SizedBox(height: 2),
                                   Text(
                                     activeClosure != null
-                                        ? 'Closed at ${BusinessDateUtil.formatDisplayDateTime(activeClosure.closedAt)} • ${activeClosure.synced ? 'Synced to Supabase' : 'Saved on tablet (pending cloud sync)'}${activeClosure.note != null ? ' • Note: ${activeClosure.note}' : ''}'
-                                        : 'When closing the shop for the day, tap "END OF DAY (PUSH & LOCK)" to lock today\'s receipts and push the final summary to Supabase.',
+                                        ? 'Closed at ${BusinessDateUtil.formatDisplayDateTime(activeClosure.closedAt)} • ${activeClosure.synced ? 'Synced to Owner Phone' : 'Saved on tablet (pending sync)'}${activeClosure.note != null ? ' • Note: ${activeClosure.note}' : ''}'
+                                        : 'When closing the shop, tap "Close & Lock Day" to lock today\'s receipts and update your Owner Phone summary.',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: PosTheme.textLight,
@@ -422,15 +443,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             accent: PosTheme.borderGreen,
                           ),
                           _kpiCard(
-                            title: 'NUMBER OF SALES',
+                            title: 'COMPLETED SALES',
                             value: '${r.completedSalesCount}',
                             subtitle: r.voidedSalesCount > 0
-                                ? '${r.voidedSalesCount} voided (excluded)'
-                                : 'Completed receipts',
+                                ? 'Avg ${MoneyStockFormatter.formatCents(avgSaleCents)} • ${r.voidedSalesCount} voided'
+                                : 'Avg ${MoneyStockFormatter.formatCents(avgSaleCents)} per sale',
                             accent: PosTheme.borderBlue,
                           ),
                           _kpiCard(
-                            title: 'WEIGHT VOLUME SOLD',
+                            title: 'QUANTITY SOLD',
                             value: MoneyStockFormatter.formatQtyMilli(
                               r.totalKgSoldMilli,
                               UnitType.kg,
@@ -441,7 +462,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             accent: PosTheme.accentAmber,
                           ),
                           _kpiCard(
-                            title: 'PAYMENT LABELS',
+                            title: 'PAYMENT BREAKDOWN',
                             value:
                                 'Cash ${MoneyStockFormatter.formatCents(r.cashCents)}',
                             subtitle:
@@ -660,7 +681,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               ),
                       ),
 
-                      if (_historyUnlocked && _closures.isNotEmpty) ...[
+                      if (canViewPast && _closures.isNotEmpty) ...[
                         const SizedBox(height: 20),
                         _sectionContainer(
                           title:

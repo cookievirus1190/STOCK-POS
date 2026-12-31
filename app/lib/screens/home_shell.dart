@@ -36,18 +36,75 @@ class _HomeShellState extends State<HomeShell> {
   _NavTab _activeTab = _NavTab.pos;
   bool _openItemsOnFirstLaunchFinish = false;
 
+  bool _isTabLocked(PosProvider provider, _NavTab tab) {
+    switch (tab) {
+      case _NavTab.reports:
+        return provider.isRestricted(provider.restrictions.lockReports);
+      case _NavTab.items:
+        return provider.isRestricted(provider.restrictions.lockItems);
+      case _NavTab.stock:
+        return provider.isRestricted(provider.restrictions.lockStock);
+      case _NavTab.settings:
+        return provider.isSettingsLocked;
+      case _NavTab.pos:
+      case _NavTab.receipts:
+        return false;
+    }
+  }
+
+  String _tabLabel(_NavTab tab) {
+    switch (tab) {
+      case _NavTab.pos:
+        return 'POS';
+      case _NavTab.receipts:
+        return 'Receipts';
+      case _NavTab.stock:
+        return 'Stock';
+      case _NavTab.items:
+        return 'Items';
+      case _NavTab.reports:
+        return 'Reports';
+      case _NavTab.settings:
+        return 'Settings';
+    }
+  }
+
   Future<void> _selectTab(_NavTab tab) async {
     if (tab == _activeTab) return;
 
-    if (tab == _NavTab.settings) {
+    final provider = context.read<PosProvider>();
+    if (_isTabLocked(provider, tab)) {
       final ok = await PinGateDialog.guard(
         context,
-        actionTitle: 'Open Settings',
+        actionTitle: 'Unlock ${_tabLabel(tab)}',
       );
       if (!ok || !mounted) return;
     }
 
     setState(() => _activeTab = tab);
+  }
+
+  Future<void> _toggleOwnerMode() async {
+    final provider = context.read<PosProvider>();
+    if (provider.isOwnerMode) {
+      provider.lockCashierMode();
+      if (_isTabLocked(provider, _activeTab)) {
+        setState(() => _activeTab = _NavTab.pos);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Locked back to Cashier Mode.')),
+        );
+      }
+    } else {
+      final ok = await PinGateDialog.guard(
+        context,
+        actionTitle: 'Unlock Owner Mode',
+      );
+      if (ok && mounted) {
+        provider.unlockOwnerMode();
+      }
+    }
   }
 
   @override
@@ -157,32 +214,76 @@ class _HomeShellState extends State<HomeShell> {
                     icon: Icons.inventory_2_outlined,
                     label: 'Stock',
                     badgeCount: lowCount,
+                    locked: _isTabLocked(provider, _NavTab.stock),
                   ),
                   const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.items,
                     icon: Icons.list_alt_outlined,
                     label: 'Items',
+                    locked: _isTabLocked(provider, _NavTab.items),
                   ),
                   const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.reports,
                     icon: Icons.bar_chart_outlined,
                     label: 'Reports',
+                    locked: _isTabLocked(provider, _NavTab.reports),
                   ),
                   const SizedBox(width: 4),
                   _navButton(
                     tab: _NavTab.settings,
-                    icon: provider.hasPin
-                        ? Icons.settings_applications_outlined
-                        : Icons.settings_outlined,
+                    icon: Icons.settings_outlined,
                     label: 'Settings',
+                    locked: _isTabLocked(provider, _NavTab.settings),
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(width: 8),
+
+          // Owner / Cashier Mode toggle pill (when lock is enabled)
+          if (provider.hasPin) ...[
+            InkWell(
+              onTap: _toggleOwnerMode,
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: provider.isOwnerMode
+                      ? const Color(0xFF16A34A)
+                      : Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: provider.isOwnerMode
+                        ? const Color(0xFF86EFAC)
+                        : Colors.white.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      provider.isOwnerMode ? Icons.lock_open : Icons.lock_outline,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      provider.isOwnerMode ? 'Owner • Lock' : 'Owner',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
 
           // Direct End-of-Day Button in Top Bar
           InkWell(
@@ -232,6 +333,7 @@ class _HomeShellState extends State<HomeShell> {
     required IconData icon,
     required String label,
     int badgeCount = 0,
+    bool locked = false,
   }) {
     final selected = _activeTab == tab;
     return InkWell(
@@ -264,6 +366,16 @@ class _HomeShellState extends State<HomeShell> {
                 color: selected ? PosTheme.brandBlue : Colors.white,
               ),
             ),
+            if (locked) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.lock_outline,
+                size: 13,
+                color: selected
+                    ? PosTheme.brandBlue
+                    : const Color(0xFFFDE68A),
+              ),
+            ],
             if (badgeCount > 0) ...[
               const SizedBox(width: 6),
               Container(
@@ -292,7 +404,7 @@ class _HomeShellState extends State<HomeShell> {
     switch (_activeTab) {
       case _NavTab.pos:
         return PosScreen(
-          onNavigateToItems: () => setState(() => _activeTab = _NavTab.items),
+          onNavigateToItems: () => _selectTab(_NavTab.items),
         );
       case _NavTab.receipts:
         return const ReceiptsListScreen();

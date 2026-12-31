@@ -609,3 +609,119 @@ class OwnerLinkConfig {
   }
 }
 
+/// Configurable rules defining which features require the Owner PIN/Password
+/// when the tablet is in Cashier Mode.
+class CashierRestrictions {
+  final bool lockReports;
+  final bool lockPastDates;
+  final bool lockItems;
+  final bool lockStock;
+  final bool lockVoidSale;
+  final bool lockCloseDay;
+  final bool lockReopenDay;
+  final bool lockExportBackup;
+
+  const CashierRestrictions({
+    this.lockReports = true,
+    this.lockPastDates = true,
+    this.lockItems = true,
+    this.lockStock = true,
+    this.lockVoidSale = true,
+    this.lockCloseDay = false,
+    this.lockReopenDay = true,
+    this.lockExportBackup = true,
+  });
+
+  static const CashierRestrictions strictCashier = CashierRestrictions(
+    lockReports: true,
+    lockPastDates: true,
+    lockItems: true,
+    lockStock: true,
+    lockVoidSale: true,
+    lockCloseDay: false,
+    lockReopenDay: true,
+    lockExportBackup: true,
+  );
+
+  static const CashierRestrictions trustedStaff = CashierRestrictions(
+    lockReports: true,
+    lockPastDates: true,
+    lockItems: true,
+    lockStock: false,
+    lockVoidSale: true,
+    lockCloseDay: false,
+    lockReopenDay: true,
+    lockExportBackup: true,
+  );
+
+  static const CashierRestrictions open = CashierRestrictions(
+    lockReports: false,
+    lockPastDates: false,
+    lockItems: false,
+    lockStock: false,
+    lockVoidSale: false,
+    lockCloseDay: false,
+    lockReopenDay: false,
+    lockExportBackup: false,
+  );
+
+  CashierRestrictions copyWith({
+    bool? lockReports,
+    bool? lockPastDates,
+    bool? lockItems,
+    bool? lockStock,
+    bool? lockVoidSale,
+    bool? lockCloseDay,
+    bool? lockReopenDay,
+    bool? lockExportBackup,
+  }) {
+    return CashierRestrictions(
+      lockReports: lockReports ?? this.lockReports,
+      lockPastDates: lockPastDates ?? this.lockPastDates,
+      lockItems: lockItems ?? this.lockItems,
+      lockStock: lockStock ?? this.lockStock,
+      lockVoidSale: lockVoidSale ?? this.lockVoidSale,
+      lockCloseDay: lockCloseDay ?? this.lockCloseDay,
+      lockReopenDay: lockReopenDay ?? this.lockReopenDay,
+      lockExportBackup: lockExportBackup ?? this.lockExportBackup,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'lock_reports': lockReports,
+      'lock_past_dates': lockPastDates,
+      'lock_items': lockItems,
+      'lock_stock': lockStock,
+      'lock_void_sale': lockVoidSale,
+      'lock_close_day': lockCloseDay,
+      'lock_reopen_day': lockReopenDay,
+      'lock_export_backup': lockExportBackup,
+    };
+  }
+
+  factory CashierRestrictions.fromJson(Map<String, dynamic> map) {
+    return CashierRestrictions(
+      lockReports: map['lock_reports'] as bool? ?? true,
+      lockPastDates: map['lock_past_dates'] as bool? ?? true,
+      lockItems: map['lock_items'] as bool? ?? true,
+      lockStock: map['lock_stock'] as bool? ?? true,
+      lockVoidSale: map['lock_void_sale'] as bool? ?? true,
+      lockCloseDay: map['lock_close_day'] as bool? ?? false,
+      lockReopenDay: map['lock_reopen_day'] as bool? ?? true,
+      lockExportBackup: map['lock_export_backup'] as bool? ?? true,
+    );
+  }
+
+  bool matches(CashierRestrictions other) {
+    return lockReports == other.lockReports &&
+        lockPastDates == other.lockPastDates &&
+        lockItems == other.lockItems &&
+        lockStock == other.lockStock &&
+        lockVoidSale == other.lockVoidSale &&
+        lockCloseDay == other.lockCloseDay &&
+        lockReopenDay == other.lockReopenDay &&
+        lockExportBackup == other.lockExportBackup;
+  }
+}
+

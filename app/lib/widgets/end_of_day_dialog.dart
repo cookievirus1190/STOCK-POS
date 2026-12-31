@@ -6,6 +6,7 @@ import '../core/utils/business_date.dart';
 import '../core/utils/currency_formatter.dart';
 import '../models/models.dart';
 import '../state/pos_provider.dart';
+import 'pin_pad.dart';
 
 /// End-of-Day (EOD) Sales Summary, Cloud Push & Day Lock Dialog.
 ///
@@ -75,10 +76,16 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
 
   Future<void> _confirmCloseAndPush() async {
     if (_isProcessing) return;
+    final provider = context.read<PosProvider>();
+    final allowed = await PinGateDialog.guard(
+      context,
+      actionTitle: 'Close & Lock End-of-Day',
+      restrictionEnabled: provider.restrictions.lockCloseDay,
+    );
+    if (!allowed || !mounted) return;
     setState(() => _isProcessing = true);
 
     try {
-      final provider = context.read<PosProvider>();
       final result = await provider.closeDayAndPush(
         businessDate: widget.businessDate,
         note: _noteController.text.trim(),
@@ -86,10 +93,10 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
 
       if (!mounted) return;
       final pushMsg = result.pushResult.skipped
-          ? 'Saved & locked on tablet (Supabase link not enabled yet).'
+          ? 'Saved & locked on tablet (Owner Phone link not enabled yet).'
           : (result.pushResult.success
-              ? 'Pushed & locked to Supabase!'
-              : 'Locked on tablet; Supabase push queued (${result.pushResult.errorMessage ?? 'offline'}).');
+              ? 'Synced & locked to Owner Phone!'
+              : 'Locked on tablet; Owner Phone sync queued (${result.pushResult.errorMessage ?? 'offline'}).');
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -113,9 +120,16 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
 
   Future<void> _unlockDay() async {
     if (_isProcessing) return;
+    final provider = context.read<PosProvider>();
+    final allowed = await PinGateDialog.guard(
+      context,
+      actionTitle: 'Reopen Locked Day',
+      restrictionEnabled: provider.restrictions.lockReopenDay,
+    );
+    if (!allowed || !mounted) return;
     setState(() => _isProcessing = true);
     try {
-      await context.read<PosProvider>().unlockDay(widget.businessDate);
+      await provider.unlockDay(widget.businessDate);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -178,7 +192,7 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
                           Text(
                             isAlreadyLocked
                                 ? 'Locked at ${BusinessDateUtil.formatDisplayDateTime(widget.existingClosure!.closedAt)}'
-                                : 'Close, push to Supabase & lock sales for this day',
+                                : 'Close, sync to Owner Phone & lock sales for this day',
                             style: const TextStyle(
                               fontSize: 12,
                               color: PosTheme.textMuted,
@@ -263,7 +277,7 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
                     ),
                     const SizedBox(height: 6),
                     _summaryRow(
-                      'Other Payment Labels',
+                      'Other Payments',
                       MoneyStockFormatter.formatCents(s.otherCents),
                     ),
                     const Divider(height: 16),
@@ -303,7 +317,7 @@ class _EndOfDayDialogState extends State<EndOfDayDialog> {
                   ),
                 ),
                 child: const Text(
-                  'Locking the day prevents receipts from this date from being voided or modified, saves a tablet backup, and pushes the final daily total to Supabase.',
+                  'Locking the day prevents receipts from this date from being voided or modified, saves a tablet backup, and syncs the final daily total to your Owner Phone.',
                   style: TextStyle(fontSize: 12, color: PosTheme.textLight),
                 ),
               ),

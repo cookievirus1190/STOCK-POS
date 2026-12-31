@@ -169,9 +169,9 @@ class _CheckoutDialogState extends State<CheckoutDialog> {
               ),
               const SizedBox(height: 16),
 
-              // Payment Label: Cash | GCash | Other
+              // Payment Method: Cash | GCash | Other
               const Text(
-                'PAYMENT LABEL',
+                'PAYMENT METHOD',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
