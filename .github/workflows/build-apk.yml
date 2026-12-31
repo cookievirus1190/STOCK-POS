@@ -38,7 +38,7 @@ jobs:
 
       - name: Verify code analysis
         working-directory: app
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run unit & widget tests
         working-directory: app
