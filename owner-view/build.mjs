@@ -26,16 +26,19 @@ for (const entry of filesToCopy) {
 
 const supabaseUrl = (process.env.SUPABASE_URL || '').trim();
 const anonKey = (process.env.SUPABASE_ANON_KEY || '').trim();
-const configJs = `window.SIMPLE_POS_DEFAULTS = ${JSON.stringify(
-  { supabaseUrl, anonKey },
-  null,
-  2
-)};\n`;
-writeFileSync(join(dist, 'config.js'), configJs, 'utf8');
-
-console.log(
-  `Built owner-view static PWA bundle into owner-view/dist/ (defaults: ${
-    supabaseUrl && anonKey ? 'pre-configured' : 'blank'
-  })`
-);
+if (supabaseUrl && anonKey) {
+  const configJs = `window.SIMPLE_POS_DEFAULTS = ${JSON.stringify(
+    { supabaseUrl, anonKey },
+    null,
+    2
+  )};\n`;
+  writeFileSync(join(dist, 'config.js'), configJs, 'utf8');
+  console.log(
+    'Built owner-view static PWA bundle into owner-view/dist/ (defaults: from env)'
+  );
+} else {
+  console.log(
+    'Built owner-view static PWA bundle into owner-view/dist/ (defaults: committed config.js)'
+  );
+}
 

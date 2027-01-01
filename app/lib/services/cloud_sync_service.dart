@@ -217,14 +217,17 @@ class CloudSyncService {
       };
 
       final anonKey = config.anonKey.trim();
+      final headers = <String, String>{
+        'Content-Type': 'application/json',
+        'apikey': anonKey,
+        // Legacy JWT anon keys (eyJ...) double as Bearer tokens;
+        // new sb_publishable_* keys must be sent in the apikey header only.
+        if (anonKey.startsWith('eyJ')) 'Authorization': 'Bearer $anonKey',
+      };
       final response = await _httpClient
           .post(
             endpoint,
-            headers: {
-              'Content-Type': 'application/json',
-              'apikey': anonKey,
-              'Authorization': 'Bearer $anonKey',
-            },
+            headers: headers,
             body: jsonEncode(requestBody),
           )
           .timeout(requestTimeout);

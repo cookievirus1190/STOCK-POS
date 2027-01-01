@@ -48,9 +48,9 @@ jobs:
       - name: Build Release APK
         working-directory: app
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          OWNER_VIEW_URL: ${{ secrets.OWNER_VIEW_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://mxflxqlnciwcxwcqeuqz.supabase.co' }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'sb_publishable_Hc7TLo10xS9GbPD0pmgm6w_IBq-UGX6' }}
+          OWNER_VIEW_URL: ${{ secrets.OWNER_VIEW_URL || 'https://luminous-cocada-d8c2e7.netlify.app' }}
         run: |
           chmod +x android/gradlew
           flutter build apk --release \

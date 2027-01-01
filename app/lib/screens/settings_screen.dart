@@ -769,7 +769,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   const Text(
-                                    'Enter your Owner Phone PIN once on your phone to view live sales & stock.',
+                                    'Opens your live dashboard instantly — no typing needed. Scan again if you change the Owner Phone PIN.',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: PosTheme.textMuted,

@@ -1,47 +1,39 @@
 # Zero-Setup Client Deployment Guide
 
-This setup keeps **all technical configuration on your side** so your client never has to create a Supabase account, paste URLs, or copy API keys.
+The backend URL, public publishable key, and Owner Phone View link are **baked in** so your client never has to create a Supabase account, paste URLs, or copy API keys.
 
 ---
 
-## Part 1 — Developer One-Time Setup
+## Pre-Configured Defaults
 
-1. **Create the Cloud Database (Supabase)**
-   - Create one free project at `https://supabase.com`.
-   - Open **SQL Editor**, paste and run `supabase/migrations/20261103000000_simple_pos_mirror.sql`.
-   - From **Project Settings → API**, copy:
-     - **Project URL** (`SUPABASE_URL`)
-     - **Anon Public Key** (`SUPABASE_ANON_KEY`)
-
-2. **Deploy the Owner Phone View (Netlify)**
-   - Connect this repo to Netlify (it uses `netlify.toml` automatically, running `node build.mjs` in `owner-view/`).
-   - In Netlify **Site Configuration → Environment Variables**, add:
-     - `SUPABASE_URL`
-     - `SUPABASE_ANON_KEY`
-   - Deploy and copy your live link (`OWNER_VIEW_URL`, e.g. `https://your-shop-owner.netlify.app`).
-   - Because those variables are baked in at build time, the client login screen hides technical connection settings completely — it only asks for **Shop Code** and **Owner PIN**.
-
-3. **Build the Pre-Configured Client APK**
-   - **Local build (PowerShell):**
-     ```powershell
-     .\scripts\build-client-apk.ps1 `
-       -SupabaseUrl "https://xxxxxxxx.supabase.co" `
-       -AnonKey "eyJhbGciOi..." `
-       -OwnerViewUrl "https://your-shop-owner.netlify.app"
-     ```
-     Outputs `app/Simple-POS-release.apk`.
-   - **Or GitHub Actions:** Add `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `OWNER_VIEW_URL` as **Repository Secrets** in GitHub; every push to `main` automatically builds a pre-configured APK artifact.
+- **Supabase URL:** `https://mxflxqlnciwcxwcqeuqz.supabase.co`
+- **Owner View URL:** `https://luminous-cocada-d8c2e7.netlify.app`
+- **Build-time overrides:** Netlify env vars (`SUPABASE_URL`, `SUPABASE_ANON_KEY`) and GitHub Secrets (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `OWNER_VIEW_URL`) are **optional** now — they override the built-in defaults if set.
 
 ---
 
-## Part 2 — Client Handover (30 Seconds)
+## Client Handover (30 Seconds)
 
-1. Install `Simple-POS-release.apk` on the shop tablet.
-2. Complete the 3-step welcome wizard (Shop Name → optional Owner PIN → load preset menu or start empty).
+1. Install `app/Simple-POS-release.apk` on the shop tablet.
+2. Complete the 3-step welcome wizard (Shop Name → optional Owner Lock PIN → load preset menu or start empty).
    - Live sync to the Owner Phone turns on automatically with a unique **Shop Code**.
 3. Open **Settings**:
-   - **Owner Lock & Cashier Restrictions**: Pick an Owner PIN or Password and choose *Strict Cashier*, *Trusted Staff*, or customize individual toggles.
+   - **Owner Lock & Cashier Restrictions**: Set an Owner PIN or Password to protect Settings and restricted tabs (recommended, since the Owner Phone QR code includes the Owner Phone PIN for instant pairing).
    - **Owner Phone View**: Optionally change the **Owner Phone PIN** (default: `1234`) and tap **SAVE PIN & SYNC**.
-4. **On the Client's Phone**:
-   - Scan the QR code shown in **Settings → Owner Phone View**.
-   - Enter the **Owner Phone PIN** once and tap **Install** (Add to Home Screen).
+4. **On the Owner's Phone**:
+   - Scan the QR code in **Settings → Owner Phone View**.
+   - It opens the live dashboard **immediately with zero typing**, saves the connection permanently in the phone browser, and auto-logs in on every revisit.
+   - Tap **Install** (Add to Home Screen) so it opens like a normal app.
+   - *(If you ever change the Owner Phone PIN, scan the QR code again.)*
+
+---
+
+## Rebuilding the APK
+
+Run from the repository root with no arguments:
+
+```powershell
+.\scripts\build-client-apk.ps1
+```
+
+Outputs `app/Simple-POS-release.apk`. (Optional parameters `-SupabaseUrl`, `-AnonKey`, and `-OwnerViewUrl` override the defaults.)

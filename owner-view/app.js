@@ -171,27 +171,34 @@
     const shop = (params.get('shop') || '').trim().toUpperCase();
     const url = (params.get('url') || '').trim();
     const anon = (params.get('anon') || '').trim();
+    const pin = (params.get('pin') || '').trim();
 
-    if (shop || url || anon) {
+    if (shop || url || anon || pin) {
       // Clean sensitive/long query parameters from address bar after reading
       const cleanUrl = window.location.origin + window.location.pathname;
       window.history.replaceState({}, document.title, cleanUrl);
     }
-    return { shop, url, anon };
+    return { shop, url, anon, pin };
   }
 
   // API Call to Supabase RPC `owner_summary(shop_code, owner_pin)`
   async function fetchOwnerSummary(creds) {
     const baseUrl = creds.supabaseUrl.trim().replace(/\/+$/, '');
     const endpoint = `${baseUrl}/rest/v1/rpc/owner_summary`;
+    const apiKey = creds.anonKey.trim();
+    const headers = {
+      'Content-Type': 'application/json',
+      apikey: apiKey,
+    };
+    // Legacy JWT anon keys (eyJ...) double as Bearer tokens;
+    // new sb_publishable_* keys must be sent in the apikey header only.
+    if (apiKey.startsWith('eyJ')) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
 
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: creds.anonKey.trim(),
-        Authorization: `Bearer ${creds.anonKey.trim()}`,
-      },
+      headers,
       body: JSON.stringify({
         shop_code: creds.shopCode.trim().toUpperCase(),
         owner_pin: creds.ownerPin.trim(),
@@ -758,7 +765,11 @@
       qr.url || (stored && stored.supabaseUrl) || defaultUrl || '';
     const anonKey =
       qr.anon || (stored && stored.anonKey) || defaultAnon || '';
-    const ownerPin = !qr.shop && stored ? stored.ownerPin || '' : '';
+    const ownerPin =
+      qr.pin ||
+      (stored && (!qr.shop || stored.shopCode === qr.shop)
+        ? stored.ownerPin || ''
+        : '');
 
     elInputShopCode.value = shopCode;
     elInputSupabaseUrl.value = supabaseUrl;
@@ -766,7 +777,7 @@
     elInputOwnerPin.value = ownerPin;
 
     // Hide technical connection details completely when baked in at deploy time
-    if (hasDefaults && !qr.url && !qr.anon) {
+    if (hasDefaults) {
       elConnDetails.classList.add('hidden');
       elConnDetails.open = false;
     } else {

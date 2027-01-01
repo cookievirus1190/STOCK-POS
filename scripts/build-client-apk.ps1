@@ -16,9 +16,15 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-if ([string]::IsNullOrWhiteSpace($SupabaseUrl) -or [string]::IsNullOrWhiteSpace($AnonKey)) {
-  Write-Host "ERROR: Both -SupabaseUrl and -AnonKey (or env vars SUPABASE_URL / SUPABASE_ANON_KEY) are required." -ForegroundColor Red
-  exit 1
+# Built-in defaults for this client deployment (public publishable key & URLs).
+if ([string]::IsNullOrWhiteSpace($SupabaseUrl)) {
+  $SupabaseUrl = 'https://mxflxqlnciwcxwcqeuqz.supabase.co'
+}
+if ([string]::IsNullOrWhiteSpace($AnonKey)) {
+  $AnonKey = 'sb_publishable_Hc7TLo10xS9GbPD0pmgm6w_IBq-UGX6'
+}
+if ([string]::IsNullOrWhiteSpace($OwnerViewUrl)) {
+  $OwnerViewUrl = 'https://luminous-cocada-d8c2e7.netlify.app'
 }
 
 $repoRoot = Split-Path -Parent $PSScriptRoot

@@ -567,16 +567,18 @@ class OwnerLinkConfig {
       shopCode.trim().length >= 4 &&
       deviceSecret.trim().length >= 16;
 
-  /// Generates the QR code URL for the owner's phone.
-  /// Prefills shop code, Supabase URL, and public anon key (NEVER owner PIN or device secret).
+  /// Generates the instant-pairing QR code URL for the owner's phone.
+  /// Prefills shop code, Owner Phone PIN, Supabase URL, and public anon key
+  /// (NEVER the tablet's device secret).
   String buildQrUrl() {
     final base = ownerViewUrl.trim().isEmpty
-        ? 'https://simple-pos-owner.netlify.app'
+        ? 'https://luminous-cocada-d8c2e7.netlify.app'
         : ownerViewUrl.trim();
     final uri = Uri.tryParse(base);
     if (uri == null) return base;
     final params = Map<String, String>.from(uri.queryParameters);
     params['shop'] = shopCode.trim().toUpperCase();
+    params['pin'] = effectiveOwnerPin;
     if (supabaseUrl.trim().isNotEmpty) {
       params['url'] = supabaseUrl.trim();
     }
